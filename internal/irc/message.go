@@ -3,6 +3,17 @@ package irc
 
 import "strings"
 
+const (
+	// MaxMessageLength is the max message size in bytes, CRLF included.
+	MaxMessageLength = 512
+
+	// MaxParams is the maximum number of parameters in a message.
+	MaxParams = 15
+
+	// forbiddenChars are the characters that are not allowed in a message.
+	forbiddenChars = "\x00\r\n"
+)
+
 // Message is a single IRC message:
 //
 //	[:prefix] COMMAND [params...] [:trailing]
