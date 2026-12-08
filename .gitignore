@@ -1,0 +1,15 @@
+# Binaries
+/netline
+/bin/
+*.exe
+*.test
+*.out
+
+# Editors
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# OS
+.DS_Store
