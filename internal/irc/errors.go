@@ -10,4 +10,6 @@ var (
 	ErrInvalidCommand = errors.New("irc: invalid command")
 	ErrTooManyParams  = errors.New("irc: too many params")
 	ErrForbiddenChar  = errors.New("irc: forbidden character (NUL, CR or LF)")
+	ErrInvalidPrefix  = errors.New("irc: invalid prefix")
+	ErrInvalidParam   = errors.New("irc: invalid param")
 )

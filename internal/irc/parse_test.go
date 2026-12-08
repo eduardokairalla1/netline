@@ -261,6 +261,10 @@ func TestParse(t *testing.T) {
 				t.Fatalf("Parse(%q) error: %v", tt.input, err)
 			}
 			assertMessage(t, got, tt.want)
+
+			if err := got.Validate(); err != nil {
+				t.Errorf("Validate() on parsed message: %v", err)
+			}
 		})
 	}
 }
