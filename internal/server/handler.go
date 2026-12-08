@@ -3,9 +3,12 @@ package server
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"strings"
+
+	"github.com/eduardokairalla1/netline/internal/irc"
 )
 
 // handleConnection reads lines from the connection and acknowledges
@@ -24,8 +27,16 @@ func handleConnection(conn net.Conn) {
 			continue
 		}
 
+		// parse the line, skipping invalid messages
+		msg, err := irc.Parse(line)
+		if err != nil {
+			log.Printf("invalid message (%s): %v: %q", remote, err, line)
+			continue
+		}
+
 		// send an ack back to the client
-		if _, err := fmt.Fprintf(conn, "ACK: %s\r\n", line); err != nil {
+		ack := fmt.Sprintf("ACK: %s %q\r\n", msg.Command, msg.Params)
+		if _, err := io.WriteString(conn, ack); err != nil {
 			log.Printf("write error (%s): %v", remote, err)
 			return
 		}
