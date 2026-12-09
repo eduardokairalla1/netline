@@ -37,4 +37,7 @@ type command struct {
 }
 
 // commands maps each command name to its handler.
-var commands = map[string]command{}
+var commands = map[string]command{
+	"PING": {handle: (*session).handlePing},
+	"PONG": {handle: (*session).handlePong},
+}
