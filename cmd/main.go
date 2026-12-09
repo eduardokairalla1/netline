@@ -28,7 +28,7 @@ func run() int {
 	defer stop()
 
 	// run the server until the context is canceled
-	if err := server.StartServer(ctx, *addr); err != nil {
+	if err := server.New().ListenAndServe(ctx, *addr); err != nil {
 		log.Printf("server error: %v", err)
 		return 1
 	}

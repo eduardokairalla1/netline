@@ -1,6 +1,8 @@
 package server
 
 import (
+	"errors"
+	"io"
 	"log"
 	"net"
 	"sync"
@@ -62,4 +64,85 @@ func (c *Client) Close() {
 		close(c.done)
 		_ = c.conn.Close()
 	})
+}
+
+// serve runs the client until it disconnects, calling handle per message.
+func (c *Client) serve(handle func(*Client, irc.Message)) {
+	writerDone := make(chan struct{})
+
+	// start the writer
+	go func() {
+		defer close(writerDone)
+		c.writeLoop()
+	}()
+
+	// start the reader
+	c.readLoop(handle)
+
+	// close the client and its connection
+	c.Close()
+
+	// wait for the writer to finish
+	<-writerDone
+}
+
+// readLoop reads lines until the connection fails or is closed.
+func (c *Client) readLoop(handle func(*Client, irc.Message)) {
+	reader := newLineReader(c.conn)
+
+	for {
+		line, err := readLine(reader)
+
+		// line is too long: discard it and continue reading
+		if errors.Is(err, errLineTooLong) {
+			log.Printf("line too long from %s, discarded", c.remote)
+			continue
+		}
+
+		// connection closed or read error: stop reading
+		if err != nil {
+			if !isClosedErr(err) {
+				log.Printf("read error (%s): %v", c.remote, err)
+			}
+			return
+		}
+
+		// ignore empty lines
+		if line == "" {
+			continue
+		}
+
+		// parse the line
+		msg, err := irc.Parse(line)
+		// invalid message: log it and continue reading
+		if err != nil {
+			log.Printf("invalid message (%s): %v: %q", c.remote, err, line)
+			continue
+		}
+
+		// handle the message
+		handle(c, msg)
+	}
+}
+
+// writeLoop writes queued lines until the client is closed or a write fails.
+func (c *Client) writeLoop() {
+	for {
+		select {
+
+		// client is closed: stop writing
+		case <-c.done:
+			return
+
+		// write a line to the connection
+		case line := <-c.out:
+			if _, err := io.WriteString(c.conn, line); err != nil {
+				if !isClosedErr(err) {
+					log.Printf("write error (%s): %v", c.remote, err)
+				}
+				c.Close()
+				return
+			}
+		}
+	}
 }
