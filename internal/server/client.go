@@ -10,9 +10,6 @@ import (
 	"github.com/eduardokairalla1/netline/internal/irc"
 )
 
-// sendQueueSize is how many outbound lines a client can have pending.
-const sendQueueSize = 64
-
 // Client is a single connection to the server.
 type Client struct {
 	conn      net.Conn
@@ -23,11 +20,11 @@ type Client struct {
 }
 
 // newClient returns a new Client for the given connection.
-func newClient(conn net.Conn) *Client {
+func newClient(conn net.Conn, sendQueue int) *Client {
 	return &Client{
 		conn:   conn,
 		remote: conn.RemoteAddr().String(),
-		out:    make(chan string, sendQueueSize),
+		out:    make(chan string, sendQueue),
 		done:   make(chan struct{}),
 	}
 }

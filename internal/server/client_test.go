@@ -7,6 +7,9 @@ import (
 	"github.com/eduardokairalla1/netline/internal/irc"
 )
 
+// testSendQueue is the send queue size of test clients.
+const testSendQueue = 8
+
 // newPipeClient returns a client without running goroutines.
 func newPipeClient(t *testing.T) *Client {
 	t.Helper()
@@ -17,7 +20,7 @@ func newPipeClient(t *testing.T) *Client {
 		_ = client.Close()
 	})
 
-	return newClient(server)
+	return newClient(server, testSendQueue)
 }
 
 func isClosed(c *Client) bool {
@@ -59,7 +62,7 @@ func TestSendClosesSlowClient(t *testing.T) {
 	c := newPipeClient(t)
 	msg := irc.Message{Command: "PING", Params: []string{"netline"}}
 
-	for range sendQueueSize {
+	for range testSendQueue {
 		c.Send(msg)
 	}
 	if isClosed(c) {

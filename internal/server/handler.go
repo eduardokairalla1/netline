@@ -10,7 +10,7 @@ import (
 func (s *Server) handleMessage(c *Client, msg irc.Message) {
 	// send an ack back to the client
 	c.Send(irc.Message{
-		Prefix:  s.name,
+		Prefix:  s.cfg.Server.Name,
 		Command: "NOTICE",
 		Params: []string{
 			"*",
