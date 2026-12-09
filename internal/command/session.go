@@ -8,10 +8,11 @@ import (
 
 // session is the protocol state of one client.
 type session struct {
-	h          *Handler
-	client     *server.Client
-	user       *state.User
-	registered bool
+	h              *Handler
+	client         *server.Client
+	user           *state.User
+	capNegotiating bool
+	registered     bool
 }
 
 // Handle handles a single message from the client.

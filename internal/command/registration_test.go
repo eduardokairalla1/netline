@@ -139,3 +139,29 @@ func TestUnknownCommand(t *testing.T) {
 	c.Send("FOO bar\r\n")
 	c.Expect(":netline 421 edu FOO :Unknown command\r\n")
 }
+
+func TestCapNegotiation(t *testing.T) {
+	addr, _ := startServer(t, config.Default())
+	c := servertest.Dial(t, addr)
+
+	c.Send("CAP LS 302\r\n")
+	c.Expect(":netline CAP * LS :\r\n")
+
+	c.Send("CAP REQ :multi-prefix sasl\r\n")
+	c.Expect(":netline CAP * NAK :multi-prefix sasl\r\n")
+
+	// registration waits for CAP END: PING is answered, no welcome yet
+	c.Send("NICK edu\r\nUSER edu 0 * :Eduardo\r\nPING x\r\n")
+	c.Expect(":netline PONG netline x\r\n")
+
+	c.Send("CAP END\r\n")
+	c.ExpectPrefix(":netline 001 edu ")
+}
+
+func TestCapInvalidSubcommand(t *testing.T) {
+	addr, _ := startServer(t, config.Default())
+	c := servertest.Dial(t, addr)
+
+	c.Send("CAP FOO\r\n")
+	c.Expect(":netline 410 * FOO :Invalid CAP command\r\n")
+}

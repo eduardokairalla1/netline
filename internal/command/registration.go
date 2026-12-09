@@ -3,6 +3,7 @@ package command
 import (
 	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/eduardokairalla1/netline/internal/irc"
@@ -65,9 +66,49 @@ func (s *session) handleUser(msg irc.Message) {
 	s.tryRegister()
 }
 
+// handleCap handles CAP (IRCv3). No capabilities are supported yet.
+func (s *session) handleCap(msg irc.Message) {
+	switch sub := strings.ToUpper(msg.Params[0]); sub {
+	case "LS":
+		// hold registration until CAP END
+		if !s.registered {
+			s.capNegotiating = true
+		}
+		s.sendCap("LS", "")
+
+	case "LIST":
+		s.sendCap("LIST", "")
+
+	case "REQ":
+		// refuse every request
+		requested := ""
+		if len(msg.Params) > 1 {
+			requested = msg.Params[1]
+		}
+		s.sendCap("NAK", requested)
+
+	case "END":
+		s.capNegotiating = false
+		s.tryRegister()
+
+	default:
+		s.reply(irc.ErrInvalidCapCmd, sub, "Invalid CAP command")
+	}
+}
+
+// sendCap sends :server CAP <nick> <subcommand> :<caps>.
+func (s *session) sendCap(subcommand, caps string) {
+	s.user.Send(irc.Message{
+		Prefix:  s.h.cfg.Server.Name,
+		Command: "CAP",
+		Params:  []string{s.nickOrStar(), subcommand, caps},
+	})
+}
+
 // tryRegister registers the client once it has sent NICK and USER.
 func (s *session) tryRegister() {
-	if s.registered || s.user.Nick() == "" || s.user.Username == "" {
+	if s.registered || s.capNegotiating ||
+		s.user.Nick() == "" || s.user.Username == "" {
 		return
 	}
 

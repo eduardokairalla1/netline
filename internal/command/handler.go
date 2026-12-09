@@ -44,6 +44,11 @@ type command struct {
 
 // commands maps each command name to its handler.
 var commands = map[string]command{
+	"CAP": {
+		handle:             (*session).handleCap,
+		minParams:          1,
+		beforeRegistration: true,
+	},
 	"NICK": {
 		handle:             (*session).handleNick,
 		beforeRegistration: true,

@@ -9,6 +9,7 @@ const (
 	RplISupport = "005"
 
 	ErrNoOrigin          = "409"
+	ErrInvalidCapCmd     = "410"
 	ErrUnknownCommand    = "421"
 	ErrNoMotd            = "422"
 	ErrNoNicknameGiven   = "431"
