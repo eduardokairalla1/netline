@@ -2,7 +2,20 @@ package irc
 
 // Numeric replies. Err* are error replies sent to clients, not Go errors.
 const (
-	ErrNoOrigin       = "409"
-	ErrUnknownCommand = "421"
-	ErrNeedMoreParams = "461"
+	RplWelcome  = "001"
+	RplYourHost = "002"
+	RplCreated  = "003"
+	RplMyInfo   = "004"
+	RplISupport = "005"
+
+	ErrNoOrigin          = "409"
+	ErrUnknownCommand    = "421"
+	ErrNoMotd            = "422"
+	ErrNoNicknameGiven   = "431"
+	ErrErroneousNickname = "432"
+	ErrNicknameInUse     = "433"
+	ErrNotRegistered     = "451"
+	ErrNeedMoreParams    = "461"
+	ErrAlreadyRegistered = "462"
+	ErrInvalidUsername   = "468"
 )

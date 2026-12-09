@@ -8,9 +8,10 @@ import (
 
 // session is the protocol state of one client.
 type session struct {
-	h      *Handler
-	client *server.Client
-	user   *state.User
+	h          *Handler
+	client     *server.Client
+	user       *state.User
+	registered bool
 }
 
 // Handle handles a single message from the client.
@@ -18,6 +19,10 @@ func (s *session) Handle(msg irc.Message) {
 	cmd, ok := commands[msg.Command]
 
 	switch {
+	// not registered yet
+	case !s.registered && (!ok || !cmd.beforeRegistration):
+		s.reply(irc.ErrNotRegistered, "You have not registered")
+
 	// unknown command
 	case !ok:
 		s.reply(irc.ErrUnknownCommand, msg.Command, "Unknown command")

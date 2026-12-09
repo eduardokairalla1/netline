@@ -16,3 +16,11 @@ func startServer(
 	t.Helper()
 	return servertest.Start(t, cfg, command.New(cfg, state.New()))
 }
+
+// register sends NICK and USER and reads the welcome burst.
+func register(c *servertest.Conn, nick string) {
+	c.Send("NICK " + nick + "\r\nUSER " + nick + " 0 * :Test User\r\n")
+	for _, numeric := range []string{"001", "002", "003", "004", "005", "422"} {
+		c.ExpectPrefix(":netline " + numeric + " " + nick + " ")
+	}
+}
