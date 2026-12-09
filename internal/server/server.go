@@ -14,15 +14,17 @@ import (
 // Server is an IRC server. Create one with New.
 type Server struct {
 	cfg     config.Config
+	handler Handler
 	mu      sync.Mutex
 	clients map[*Client]struct{}
 	wg      sync.WaitGroup
 }
 
 // New returns a server. cfg must come from config.Load or config.Default.
-func New(cfg config.Config) *Server {
+func New(cfg config.Config, handler Handler) *Server {
 	return &Server{
 		cfg:     cfg,
+		handler: handler,
 		clients: make(map[*Client]struct{}),
 	}
 }
@@ -83,7 +85,11 @@ func (s *Server) serveClient(c *Client) {
 	defer s.removeClient(c)
 
 	log.Printf("client connected: %s", c.remote)
-	c.serve(s.handleMessage)
+
+	session := s.handler.Connect(c)
+	defer session.Closed()
+
+	c.serve(session.Handle)
 	log.Printf("client disconnected: %s", c.remote)
 }
 

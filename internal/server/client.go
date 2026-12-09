@@ -15,6 +15,7 @@ import (
 type Client struct {
 	conn   net.Conn
 	remote string
+	host   string
 	out    chan string
 
 	writeTimeout time.Duration
@@ -29,13 +30,27 @@ func newClient(
 	sendQueue int,
 	writeTimeout time.Duration,
 ) *Client {
+	remote := conn.RemoteAddr().String()
+
+	// use the IP as hostname
+	host, _, err := net.SplitHostPort(remote)
+	if err != nil {
+		host = remote
+	}
+
 	return &Client{
 		conn:         conn,
-		remote:       conn.RemoteAddr().String(),
+		remote:       remote,
+		host:         host,
 		out:          make(chan string, sendQueue),
 		writeTimeout: writeTimeout,
 		done:         make(chan struct{}),
 	}
+}
+
+// Host returns the client's IP address.
+func (c *Client) Host() string {
+	return c.host
 }
 
 // Send queues a message to be sent to the client.
@@ -73,7 +88,7 @@ func (c *Client) Close() {
 }
 
 // serve runs the client until it disconnects, calling handle per message.
-func (c *Client) serve(handle func(*Client, irc.Message)) {
+func (c *Client) serve(handle func(irc.Message)) {
 	writerDone := make(chan struct{})
 
 	// start the writer
@@ -93,7 +108,7 @@ func (c *Client) serve(handle func(*Client, irc.Message)) {
 }
 
 // readLoop reads lines until the connection fails or is closed.
-func (c *Client) readLoop(handle func(*Client, irc.Message)) {
+func (c *Client) readLoop(handle func(irc.Message)) {
 	reader := newLineReader(c.conn)
 
 	for {
@@ -127,7 +142,7 @@ func (c *Client) readLoop(handle func(*Client, irc.Message)) {
 		}
 
 		// handle the message
-		handle(c, msg)
+		handle(msg)
 	}
 }
 

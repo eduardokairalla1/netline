@@ -10,8 +10,10 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/eduardokairalla1/netline/internal/command"
 	"github.com/eduardokairalla1/netline/internal/config"
 	"github.com/eduardokairalla1/netline/internal/server"
+	"github.com/eduardokairalla1/netline/internal/state"
 	"github.com/eduardokairalla1/netline/internal/version"
 )
 
@@ -52,7 +54,9 @@ func run() int {
 	defer stop()
 
 	// run the server until the context is canceled
-	if err := server.New(cfg).ListenAndServe(ctx); err != nil {
+	// wire the IRC commands into the server
+	handler := command.New(cfg, state.New())
+	if err := server.New(cfg, handler).ListenAndServe(ctx); err != nil {
 		log.Printf("server error: %v", err)
 		return 1
 	}
