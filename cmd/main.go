@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"log"
 	"os"
 	"os/signal"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/eduardokairalla1/netline/internal/config"
 	"github.com/eduardokairalla1/netline/internal/server"
+	"github.com/eduardokairalla1/netline/internal/version"
 )
 
 // run starts the server and returns the process exit code.
@@ -20,7 +22,14 @@ func run() int {
 	// parse command-line flags
 	configPath := flag.String("config", "", "path to the YAML config file")
 	addr := flag.String("addr", "", "address to listen on (overrides config)")
+	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
+
+	// print the version and exit
+	if *showVersion {
+		fmt.Println(version.String())
+		return 0
+	}
 
 	// load the configuration
 	cfg, err := config.Load(*configPath)
