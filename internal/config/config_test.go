@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/eduardokairalla1/netline/internal/config"
 )
@@ -33,6 +34,8 @@ func TestLoad(t *testing.T) {
 server:
   name: irc.example.com
   listen: "127.0.0.1:7000"
+timeouts:
+  write: 10s
 limits:
   send_queue: 128
 `)
@@ -47,7 +50,8 @@ limits:
 			Name:   "irc.example.com",
 			Listen: "127.0.0.1:7000",
 		},
-		Limits: config.Limits{SendQueue: 128},
+		Timeouts: config.Timeouts{Write: 10 * time.Second},
+		Limits:   config.Limits{SendQueue: 128},
 	}
 	if got != want {
 		t.Fatalf("Load =\n%+v\nwant\n%+v", got, want)
@@ -101,6 +105,11 @@ func TestLoadErrors(t *testing.T) {
 			want:    "field port not found",
 		},
 		{
+			name:    "invalid duration",
+			content: "timeouts:\n  write: soon\n",
+			want:    "soon",
+		},
+		{
 			name:    "wrong type",
 			content: "limits:\n  send_queue: lots\n",
 			want:    "lots",
@@ -140,6 +149,7 @@ func TestValidate(t *testing.T) {
 			func(c *config.Config) { c.Server.Name = "net line" },
 		},
 		{"empty listen", func(c *config.Config) { c.Server.Listen = "" }},
+		{"zero write", func(c *config.Config) { c.Timeouts.Write = 0 }},
 		{"zero send queue", func(c *config.Config) { c.Limits.SendQueue = 0 }},
 	}
 

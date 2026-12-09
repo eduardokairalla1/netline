@@ -3,6 +3,7 @@ package server
 import (
 	"net"
 	"testing"
+	"time"
 
 	"github.com/eduardokairalla1/netline/internal/irc"
 )
@@ -20,7 +21,7 @@ func newPipeClient(t *testing.T) *Client {
 		_ = client.Close()
 	})
 
-	return newClient(server, testSendQueue)
+	return newClient(server, testSendQueue, time.Second)
 }
 
 func isClosed(c *Client) bool {

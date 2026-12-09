@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 // ErrInvalid is wrapped by every validation error.
@@ -18,6 +19,18 @@ func (cfg Config) Validate() error {
 	}
 	if cfg.Server.Listen == "" {
 		return fmt.Errorf("%w: server.listen must not be empty", ErrInvalid)
+	}
+
+	durations := []struct {
+		name  string
+		value time.Duration
+	}{
+		{"timeouts.write", cfg.Timeouts.Write},
+	}
+	for _, d := range durations {
+		if d.value <= 0 {
+			return fmt.Errorf("%w: %s must be positive", ErrInvalid, d.name)
+		}
 	}
 
 	if cfg.Limits.SendQueue <= 0 {

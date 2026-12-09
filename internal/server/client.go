@@ -6,26 +6,35 @@ import (
 	"log"
 	"net"
 	"sync"
+	"time"
 
 	"github.com/eduardokairalla1/netline/internal/irc"
 )
 
 // Client is a single connection to the server.
 type Client struct {
-	conn      net.Conn
-	remote    string
-	out       chan string
+	conn   net.Conn
+	remote string
+	out    chan string
+
+	writeTimeout time.Duration
+
 	done      chan struct{}
 	closeOnce sync.Once
 }
 
 // newClient returns a new Client for the given connection.
-func newClient(conn net.Conn, sendQueue int) *Client {
+func newClient(
+	conn net.Conn,
+	sendQueue int,
+	writeTimeout time.Duration,
+) *Client {
 	return &Client{
-		conn:   conn,
-		remote: conn.RemoteAddr().String(),
-		out:    make(chan string, sendQueue),
-		done:   make(chan struct{}),
+		conn:         conn,
+		remote:       conn.RemoteAddr().String(),
+		out:          make(chan string, sendQueue),
+		writeTimeout: writeTimeout,
+		done:         make(chan struct{}),
 	}
 }
 
@@ -133,6 +142,7 @@ func (c *Client) writeLoop() {
 
 		// write a line to the connection
 		case line := <-c.out:
+			_ = c.conn.SetWriteDeadline(time.Now().Add(c.writeTimeout))
 			if _, err := io.WriteString(c.conn, line); err != nil {
 				if !isClosedErr(err) {
 					log.Printf("write error (%s): %v", c.remote, err)

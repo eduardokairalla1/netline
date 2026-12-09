@@ -68,7 +68,7 @@ func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
 		}
 
 		// create a new client and add it to the server's client list
-		c := newClient(conn, s.cfg.Limits.SendQueue)
+		c := newClient(conn, s.cfg.Limits.SendQueue, s.cfg.Timeouts.Write)
 		s.addClient(c)
 
 		// open a new goroutine for each connection
