@@ -1,7 +1,7 @@
 // Package config loads the Netline server configuration.
 package config
 
-// Config is the server configuration. Use Default.
+// Config is the server configuration. Use Load or Default.
 type Config struct {
 	Server Server `yaml:"server"`
 	Limits Limits `yaml:"limits"`

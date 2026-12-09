@@ -13,3 +13,6 @@
 
 # OS
 .DS_Store
+
+# Local config (copy from netline.example.yaml)
+/netline.yaml
