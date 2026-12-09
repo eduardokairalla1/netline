@@ -20,7 +20,10 @@ type Server struct {
 
 // Timeouts controls how long the server waits for clients.
 type Timeouts struct {
-	Write time.Duration `yaml:"write"`
+	Registration time.Duration `yaml:"registration"`
+	PingInterval time.Duration `yaml:"ping_interval"`
+	PingTimeout  time.Duration `yaml:"ping_timeout"`
+	Write        time.Duration `yaml:"write"`
 }
 
 // Limits bounds what a single client can use.
@@ -36,7 +39,10 @@ func Default() Config {
 			Listen: ":6667",
 		},
 		Timeouts: Timeouts{
-			Write: 15 * time.Second,
+			Registration: 60 * time.Second,
+			PingInterval: 2 * time.Minute,
+			PingTimeout:  60 * time.Second,
+			Write:        15 * time.Second,
 		},
 		Limits: Limits{
 			SendQueue: 64,

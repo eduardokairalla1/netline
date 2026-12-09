@@ -89,6 +89,11 @@ func (s *Server) serveClient(c *Client) {
 	session := s.handler.Connect(c)
 	defer session.Closed()
 
+	// watch for timeouts
+	s.wg.Go(func() {
+		s.keepalive(c)
+	})
+
 	c.serve(session.Handle)
 	log.Printf("client disconnected: %s", c.remote)
 }

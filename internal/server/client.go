@@ -29,6 +29,12 @@ type Client struct {
 
 	// set by closeAfterFlush
 	closing atomic.Bool
+
+	// signals the keepalive after each message
+	activity chan struct{}
+
+	// set by MarkRegistered
+	registered atomic.Bool
 }
 
 // newClient returns a new Client for the given connection.
@@ -52,12 +58,19 @@ func newClient(
 		out:          make(chan string, sendQueue),
 		writeTimeout: writeTimeout,
 		done:         make(chan struct{}),
+		activity:     make(chan struct{}, 1),
 	}
 }
 
 // Host returns the client's IP address.
 func (c *Client) Host() string {
 	return c.host
+}
+
+// MarkRegistered switches the keepalive from the registration timeout to
+// pings.
+func (c *Client) MarkRegistered() {
+	c.registered.Store(true)
 }
 
 // Send queues a message to be sent to the client.
@@ -187,6 +200,7 @@ func (c *Client) readLoop(handle func(irc.Message)) {
 
 		// handle the message
 		handle(msg)
+		c.touch()
 
 		// closing: stop reading
 		if c.closing.Load() {

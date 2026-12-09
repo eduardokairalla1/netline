@@ -113,6 +113,7 @@ func (s *session) tryRegister() {
 	}
 
 	s.registered = true
+	s.client.MarkRegistered()
 	s.welcome()
 }
 

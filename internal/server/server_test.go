@@ -11,7 +11,8 @@ import (
 	"github.com/eduardokairalla1/netline/internal/server/servertest"
 )
 
-// echoHandler echoes every message; QUIT disconnects the client.
+// echoHandler echoes every message, with two test commands:
+// REGISTER marks the client registered and QUIT disconnects it.
 type echoHandler struct {
 	closed chan struct{}
 }
@@ -31,6 +32,8 @@ type echoSession struct {
 
 func (s *echoSession) Handle(msg irc.Message) {
 	switch msg.Command {
+	case "REGISTER":
+		s.c.MarkRegistered()
 	case "QUIT":
 		s.c.Disconnect("bye")
 	default:
