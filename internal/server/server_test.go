@@ -3,6 +3,7 @@ package server_test
 import (
 	"bufio"
 	"context"
+	"errors"
 	"io"
 	"net"
 	"strings"
@@ -123,4 +124,19 @@ func TestDiscardsLongLines(t *testing.T) {
 
 	c.send("PRIVMSG #go :" + strings.Repeat("a", 2000) + "\r\nPING x\r\n")
 	c.expect(":netline NOTICE * :ACK: PING [\"x\"]\r\n")
+}
+
+func TestShutdownClosesClients(t *testing.T) {
+	addr, shutdown := startServer(t)
+	c := dial(t, addr)
+
+	// make sure the client is being served before shutting down
+	c.send("PING x\r\n")
+	c.expect(":netline NOTICE * :ACK: PING [\"x\"]\r\n")
+
+	shutdown()
+
+	if _, err := c.readLine(); !errors.Is(err, io.EOF) {
+		t.Fatalf("read after shutdown: got %v, want EOF", err)
+	}
 }
