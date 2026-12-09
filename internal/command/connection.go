@@ -20,3 +20,13 @@ func (s *session) handlePing(msg irc.Message) {
 
 // handlePong does nothing: any message already counts as activity.
 func (s *session) handlePong(irc.Message) {}
+
+// handleQuit handles QUIT [:<reason>].
+func (s *session) handleQuit(msg irc.Message) {
+	reason := "Client Quit"
+	if len(msg.Params) > 0 && msg.Params[0] != "" {
+		reason = "Quit: " + msg.Params[0]
+	}
+
+	s.client.Disconnect(reason)
+}

@@ -72,6 +72,19 @@ func TestNickInUse(t *testing.T) {
 	second.Expect(":netline 433 * EDU :Nickname is already in use\r\n")
 }
 
+func TestNickReleasedOnDisconnect(t *testing.T) {
+	addr, _ := startServer(t, config.Default())
+	first := servertest.Dial(t, addr)
+	register(first, "edu")
+
+	first.Send("QUIT\r\n")
+	first.ExpectPrefix("ERROR ")
+	first.ExpectEOF()
+
+	second := servertest.Dial(t, addr)
+	register(second, "edu")
+}
+
 func TestNickChangeAfterRegistration(t *testing.T) {
 	addr, _ := startServer(t, config.Default())
 	c := servertest.Dial(t, addr)

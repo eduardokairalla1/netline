@@ -66,4 +66,8 @@ var commands = map[string]command{
 		handle:             (*session).handlePong,
 		beforeRegistration: true,
 	},
+	"QUIT": {
+		handle:             (*session).handleQuit,
+		beforeRegistration: true,
+	},
 }
