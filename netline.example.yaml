@@ -12,6 +12,15 @@ server:
 # Timeouts configurations.
 timeouts:
 
+  # Time a client has to finish registering (NICK + USER).
+  registration: 60s
+
+  # Idle time before the server sends a PING to a registered client.
+  ping_interval: 2m
+
+  # Time to answer after a PING before being disconnected.
+  ping_timeout: 60s
+
   # Time a single write to a client may take before it is dropped.
   write: 15s
 

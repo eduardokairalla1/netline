@@ -35,6 +35,9 @@ server:
   name: irc.example.com
   listen: "127.0.0.1:7000"
 timeouts:
+  registration: 30s
+  ping_interval: 5m
+  ping_timeout: 1m30s
   write: 10s
 limits:
   send_queue: 128
@@ -50,8 +53,13 @@ limits:
 			Name:   "irc.example.com",
 			Listen: "127.0.0.1:7000",
 		},
-		Timeouts: config.Timeouts{Write: 10 * time.Second},
-		Limits:   config.Limits{SendQueue: 128},
+		Timeouts: config.Timeouts{
+			Registration: 30 * time.Second,
+			PingInterval: 5 * time.Minute,
+			PingTimeout:  90 * time.Second,
+			Write:        10 * time.Second,
+		},
+		Limits: config.Limits{SendQueue: 128},
 	}
 	if got != want {
 		t.Fatalf("Load =\n%+v\nwant\n%+v", got, want)
@@ -149,6 +157,17 @@ func TestValidate(t *testing.T) {
 			func(c *config.Config) { c.Server.Name = "net line" },
 		},
 		{"empty listen", func(c *config.Config) { c.Server.Listen = "" }},
+		{
+			"zero registration",
+			func(c *config.Config) { c.Timeouts.Registration = 0 },
+		},
+		{"negative ping interval", func(c *config.Config) {
+			c.Timeouts.PingInterval = -time.Second
+		}},
+		{
+			"zero ping timeout",
+			func(c *config.Config) { c.Timeouts.PingTimeout = 0 },
+		},
 		{"zero write", func(c *config.Config) { c.Timeouts.Write = 0 }},
 		{"zero send queue", func(c *config.Config) { c.Limits.SendQueue = 0 }},
 	}

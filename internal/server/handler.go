@@ -1,20 +1,18 @@
 package server
 
-import (
-	"fmt"
+import "github.com/eduardokairalla1/netline/internal/irc"
 
-	"github.com/eduardokairalla1/netline/internal/irc"
-)
+// Handler handles the IRC protocol for new connections.
+type Handler interface {
+	// connect is called for each new client and returns its session.
+	Connect(c *Client) Session
+}
 
-// handleMessage handles a single message from a client.
-func (s *Server) handleMessage(c *Client, msg irc.Message) {
-	// send an ack back to the client
-	c.Send(irc.Message{
-		Prefix:  s.cfg.Server.Name,
-		Command: "NOTICE",
-		Params: []string{
-			"*",
-			fmt.Sprintf("ACK: %s %q", msg.Command, msg.Params),
-		},
-	})
+// Session handles the messages of one client.
+type Session interface {
+	// handle is called for each valid message, from the client's reader.
+	Handle(msg irc.Message)
+
+	// closed is called once, after the client disconnects.
+	Closed()
 }

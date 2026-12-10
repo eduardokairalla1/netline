@@ -25,6 +25,9 @@ func (cfg Config) Validate() error {
 		name  string
 		value time.Duration
 	}{
+		{"timeouts.registration", cfg.Timeouts.Registration},
+		{"timeouts.ping_interval", cfg.Timeouts.PingInterval},
+		{"timeouts.ping_timeout", cfg.Timeouts.PingTimeout},
 		{"timeouts.write", cfg.Timeouts.Write},
 	}
 	for _, d := range durations {
