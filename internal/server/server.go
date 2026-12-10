@@ -1,0 +1,116 @@
+// Package server implements the Netline IRC server.
+package server
+
+import (
+	"context"
+	"errors"
+	"log"
+	"net"
+	"sync"
+)
+
+// defaultName is the server name used as the prefix of server messages.
+const defaultName = "netline"
+
+// Server is an IRC server. Create one with New.
+type Server struct {
+	name    string
+	mu      sync.Mutex
+	clients map[*Client]struct{}
+	wg      sync.WaitGroup
+}
+
+// New returns a server ready to serve connections.
+func New() *Server {
+	return &Server{
+		name:    defaultName,
+		clients: make(map[*Client]struct{}),
+	}
+}
+
+// ListenAndServe listens on addr and serves connections until ctx is
+// canceled.
+func (s *Server) ListenAndServe(ctx context.Context, addr string) error {
+	// create a listener with a context-aware Accept loop
+	var lc net.ListenConfig
+	listener, err := lc.Listen(ctx, "tcp", addr)
+	if err != nil {
+		return err
+	}
+
+	// serve connections
+	return s.Serve(ctx, listener)
+}
+
+// Serve serves each connection on listener in its own goroutine.
+func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
+	defer listener.Close()
+
+	// stop the server when the context is canceled
+	stop := context.AfterFunc(ctx, func() {
+		log.Printf("shutting down")
+		_ = listener.Close()
+	})
+	defer stop()
+
+	log.Printf("listening on %s", listener.Addr())
+
+	// accept connections until the listener is closed
+	for {
+		conn, err := listener.Accept()
+		if err != nil {
+
+			// listener is closed: close all clients and return
+			if errors.Is(err, net.ErrClosed) {
+				s.closeClients()
+				return nil
+			}
+			log.Printf("error accepting connection: %v", err)
+			continue
+		}
+
+		// create a new client and add it to the server's client list
+		c := newClient(conn)
+		s.addClient(c)
+
+		// open a new goroutine for each connection
+		s.wg.Go(func() {
+			s.serveClient(c)
+		})
+	}
+}
+
+// serveClient runs a client until it disconnects.
+func (s *Server) serveClient(c *Client) {
+	defer s.removeClient(c)
+
+	log.Printf("client connected: %s", c.remote)
+	c.serve(s.handleMessage)
+	log.Printf("client disconnected: %s", c.remote)
+}
+
+// addClient adds a client to the server's client list.
+func (s *Server) addClient(c *Client) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.clients[c] = struct{}{}
+}
+
+// removeClient removes a client from the server's client list.
+func (s *Server) removeClient(c *Client) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.clients, c)
+}
+
+// closeClients closes every client and waits for them.
+func (s *Server) closeClients() {
+	s.mu.Lock()
+
+	for c := range s.clients {
+		c.Close()
+	}
+
+	s.mu.Unlock()
+	s.wg.Wait()
+}

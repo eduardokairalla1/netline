@@ -1,0 +1,87 @@
+package server
+
+import (
+	"net"
+	"testing"
+
+	"github.com/eduardokairalla1/netline/internal/irc"
+)
+
+// newPipeClient returns a client without running goroutines.
+func newPipeClient(t *testing.T) *Client {
+	t.Helper()
+
+	server, client := net.Pipe()
+	t.Cleanup(func() {
+		_ = server.Close()
+		_ = client.Close()
+	})
+
+	return newClient(server)
+}
+
+func isClosed(c *Client) bool {
+	select {
+	case <-c.done:
+		return true
+	default:
+		return false
+	}
+}
+
+func TestSendQueuesValidMessage(t *testing.T) {
+	c := newPipeClient(t)
+
+	c.Send(irc.Message{Command: "PING", Params: []string{"netline"}})
+
+	if got, want := <-c.out, "PING netline\r\n"; got != want {
+		t.Fatalf("queued %q, want %q", got, want)
+	}
+}
+
+func TestSendDropsInvalidMessage(t *testing.T) {
+	c := newPipeClient(t)
+
+	c.Send(irc.Message{
+		Command: "PRIVMSG",
+		Params:  []string{"#go", "hi\r\nQUIT"},
+	})
+
+	if len(c.out) != 0 {
+		t.Fatalf("invalid message was queued")
+	}
+	if isClosed(c) {
+		t.Fatalf("client closed after an invalid message")
+	}
+}
+
+func TestSendClosesSlowClient(t *testing.T) {
+	c := newPipeClient(t)
+	msg := irc.Message{Command: "PING", Params: []string{"netline"}}
+
+	for range sendQueueSize {
+		c.Send(msg)
+	}
+	if isClosed(c) {
+		t.Fatalf("client closed before the queue was full")
+	}
+
+	c.Send(msg)
+	if !isClosed(c) {
+		t.Fatalf("client not closed after the queue overflowed")
+	}
+
+	// sending to a closed client is a no-op
+	c.Send(msg)
+}
+
+func TestCloseIsIdempotent(t *testing.T) {
+	c := newPipeClient(t)
+
+	c.Close()
+	c.Close()
+
+	if !isClosed(c) {
+		t.Fatalf("client not closed")
+	}
+}
