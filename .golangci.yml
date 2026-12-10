@@ -1,0 +1,62 @@
+version: "2"
+
+linters:
+
+  # errcheck, govet, ineffassign, staticcheck, unused
+  default: standard
+  enable:
+    - errorlint   # correct error wrapping and comparison (errors.Is / errors.As)
+    - funlen      # function length
+    - gocognit    # cognitive complexity
+    - gocritic    # bugs, style and performance issues
+    - gocyclo     # cyclomatic complexity
+    - gosec       # security issues
+    - lll         # line length
+    - misspell    # common spelling mistakes in comments and strings
+    - nestif      # deeply nested if statements
+    - nolintlint  # malformed or unused //nolint directives
+    - revive      # golint successor: naming, doc comments, style
+    - unconvert   # unnecessary type conversions
+    - unparam     # unused function parameters and results
+  settings:
+    funlen:
+      lines: 60
+      statements: 40
+    gocognit:
+      min-complexity: 20
+    gocyclo:
+      min-complexity: 15
+    lll:
+      line-length: 80
+      tab-width: 4
+    nestif:
+      min-complexity: 4
+    misspell:
+      locale: US
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - performance
+        - style
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - funlen
+          - gosec
+          - unparam
+
+formatters:
+  enable:
+    - gofumpt     # stricter gofmt
+    - goimports   # import grouping and cleanup
+    - golines     # wraps long lines
+  settings:
+    golines:
+      max-len: 80
+      tab-len: 4
+    goimports:
+      local-prefixes:
+        - github.com/eduardokairalla1/netline

@@ -1,0 +1,31 @@
+BINARY := netline
+BIN_DIR := bin
+ADDR ?= 127.0.0.1:6667
+
+.DEFAULT_GOAL := help
+
+.PHONY: help run build test lint fmt check clean
+
+help: ## Show available targets
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-8s\033[0m %s\n", $$1, $$2}'
+
+# runs the binary instead of "go run": go run exits with status 1 on Ctrl+C
+run: build ## Run the server (override address with ADDR=:7000)
+	./$(BIN_DIR)/$(BINARY) -addr $(ADDR)
+
+build: ## Build the binary into bin/
+	go build -o $(BIN_DIR)/$(BINARY) ./cmd
+
+test: ## Run tests with the race detector
+	go test -race ./...
+
+lint: ## Run golangci-lint
+	golangci-lint run ./...
+
+fmt: ## Format the code (gofumpt + goimports)
+	golangci-lint fmt ./...
+
+check: lint test ## Run linter and tests
+
+clean: ## Remove build artifacts
+	rm -rf $(BIN_DIR)
