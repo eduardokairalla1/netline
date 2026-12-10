@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/eduardokairalla1/netline/internal/config"
 	"github.com/eduardokairalla1/netline/internal/server"
 )
 
@@ -29,7 +30,7 @@ func startServer(t *testing.T) (addr string, shutdown func()) {
 	ctx, cancel := context.WithCancel(t.Context())
 	errc := make(chan error, 1)
 	go func() {
-		errc <- server.New().Serve(ctx, listener)
+		errc <- server.New(config.Default()).Serve(ctx, listener)
 	}()
 
 	shutdown = func() {

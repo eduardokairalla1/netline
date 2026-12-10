@@ -7,33 +7,31 @@ import (
 	"log"
 	"net"
 	"sync"
-)
 
-// defaultName is the server name used as the prefix of server messages.
-const defaultName = "netline"
+	"github.com/eduardokairalla1/netline/internal/config"
+)
 
 // Server is an IRC server. Create one with New.
 type Server struct {
-	name    string
+	cfg     config.Config
 	mu      sync.Mutex
 	clients map[*Client]struct{}
 	wg      sync.WaitGroup
 }
 
-// New returns a server ready to serve connections.
-func New() *Server {
+// New returns a server. cfg must come from config.Load or config.Default.
+func New(cfg config.Config) *Server {
 	return &Server{
-		name:    defaultName,
+		cfg:     cfg,
 		clients: make(map[*Client]struct{}),
 	}
 }
 
-// ListenAndServe listens on addr and serves connections until ctx is
-// canceled.
-func (s *Server) ListenAndServe(ctx context.Context, addr string) error {
+// ListenAndServe listens on the configured address until ctx is canceled.
+func (s *Server) ListenAndServe(ctx context.Context) error {
 	// create a listener with a context-aware Accept loop
 	var lc net.ListenConfig
-	listener, err := lc.Listen(ctx, "tcp", addr)
+	listener, err := lc.Listen(ctx, "tcp", s.cfg.Server.Listen)
 	if err != nil {
 		return err
 	}
@@ -70,7 +68,7 @@ func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
 		}
 
 		// create a new client and add it to the server's client list
-		c := newClient(conn)
+		c := newClient(conn, s.cfg.Limits.SendQueue, s.cfg.Timeouts.Write)
 		s.addClient(c)
 
 		// open a new goroutine for each connection

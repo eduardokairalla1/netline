@@ -10,8 +10,8 @@ help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-8s\033[0m %s\n", $$1, $$2}'
 
 # runs the binary instead of "go run": go run exits with status 1 on Ctrl+C
-run: build ## Run the server (override address with ADDR=:7000)
-	./$(BIN_DIR)/$(BINARY) -addr $(ADDR)
+run: build ## Run the server (ADDR=:7000, CONFIG=netline.yaml)
+	./$(BIN_DIR)/$(BINARY) $(if $(CONFIG),-config $(CONFIG)) -addr $(ADDR)
 
 build: ## Build the binary into bin/
 	go build -o $(BIN_DIR)/$(BINARY) ./cmd
