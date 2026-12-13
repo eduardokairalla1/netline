@@ -80,6 +80,19 @@ func (s *State) Channel(name string) *Channel {
 	return s.channels[irc.FoldChannel(name)]
 }
 
+// Channels returns every channel, sorted by name.
+func (s *State) Channels() []*Channel {
+	s.mu.Lock()
+	channels := make([]*Channel, 0, len(s.channels))
+	for _, ch := range s.channels {
+		channels = append(channels, ch)
+	}
+	s.mu.Unlock()
+
+	sortChannels(channels)
+	return channels
+}
+
 // ChannelsOf returns the channels u is on, sorted by name.
 func (s *State) ChannelsOf(u *User) []*Channel {
 	s.mu.Lock()
@@ -99,6 +112,13 @@ func sortChannels(channels []*Channel) {
 		return irc.FoldChannel(channels[i].name) <
 			irc.FoldChannel(channels[j].name)
 	})
+}
+
+// Count returns the number of members.
+func (c *Channel) Count() int {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return len(c.members)
 }
 
 // Join adds u to the channel, creating it if needed. joined is false if u

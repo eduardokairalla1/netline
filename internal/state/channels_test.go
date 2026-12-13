@@ -209,7 +209,13 @@ func TestChannels(t *testing.T) {
 		return out
 	}
 
+	if got := names(st.Channels()); !equal(got, []string{"#A", "#b", "#c"}) {
+		t.Errorf("Channels = %v", got)
+	}
 	if got := names(st.ChannelsOf(alice)); !equal(got, []string{"#A", "#b"}) {
 		t.Errorf("ChannelsOf = %v", got)
+	}
+	if got := st.Channel("#b").Count(); got != 2 {
+		t.Errorf("Count = %d, want 2", got)
 	}
 }
