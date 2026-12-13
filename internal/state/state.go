@@ -22,6 +22,15 @@ func New() *State {
 	}
 }
 
+// Register makes u visible to other users. Set Username and Realname
+// before calling it: they must not change afterwards.
+func (s *State) Register(u *User) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	u.registered = true
+}
+
 // RemoveUser releases u's nickname and channels. It returns the users who
 // shared a channel with u.
 func (s *State) RemoveUser(u *User) []*User {

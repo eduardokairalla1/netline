@@ -19,7 +19,8 @@ type User struct {
 	mu   sync.RWMutex
 	nick string
 
-	channels map[*Channel]struct{}
+	channels   map[*Channel]struct{}
+	registered bool
 
 	Username string
 	Realname string

@@ -115,6 +115,7 @@ func (s *session) tryRegister() {
 	}
 
 	s.registered = true
+	s.h.state.Register(s.user)
 	s.client.MarkRegistered()
 	s.welcome()
 }
