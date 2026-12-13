@@ -27,6 +27,9 @@ type Client struct {
 	// set by closeAfterFlush
 	closing atomic.Bool
 
+	// why the client left, set once
+	reason atomic.Pointer[string]
+
 	// signals the keepalive after each message
 	activity chan struct{}
 
@@ -89,6 +92,7 @@ func (c *Client) Send(msg irc.Message) {
 	// send queue is full: disconnect the client
 	if err := c.out.push(msg.String() + "\r\n"); err != nil {
 		log.Printf("send queue full, disconnecting %s", c.remote)
+		c.setReason("SendQ exceeded")
 		c.Close()
 	}
 }
@@ -103,11 +107,25 @@ func (c *Client) Close() {
 
 // Disconnect sends ERROR and closes the client once it is written.
 func (c *Client) Disconnect(reason string) {
+	c.setReason(reason)
 	c.Send(irc.Message{
 		Command: "ERROR",
 		Params:  []string{"Closing Link: " + c.host + " (" + reason + ")"},
 	})
 	c.closeAfterFlush()
+}
+
+// setReason records why the client left, if not recorded yet.
+func (c *Client) setReason(reason string) {
+	c.reason.CompareAndSwap(nil, &reason)
+}
+
+// closeReason returns why the client left.
+func (c *Client) closeReason() string {
+	if r := c.reason.Load(); r != nil {
+		return *r
+	}
+	return "Connection closed"
 }
 
 // closeAfterFlush closes the client once the queued lines are written.
@@ -225,6 +243,7 @@ func (c *Client) write(line string) bool {
 		if !isClosedErr(err) {
 			log.Printf("write error (%s): %v", c.remote, err)
 		}
+		c.setReason("Write error")
 		c.Close()
 		return false
 	}

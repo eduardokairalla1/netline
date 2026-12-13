@@ -95,6 +95,10 @@ func TestSendClosesSlowClient(t *testing.T) {
 		t.Fatalf("client not closed after the queue overflowed")
 	}
 
+	if got := c.closeReason(); got != "SendQ exceeded" {
+		t.Errorf("reason = %q, want SendQ exceeded", got)
+	}
+
 	// sending to a closed client is a no-op
 	c.Send(msg)
 }

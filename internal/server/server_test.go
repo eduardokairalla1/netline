@@ -14,11 +14,11 @@ import (
 // echoHandler echoes every message, with two test commands:
 // REGISTER marks the client registered and QUIT disconnects it.
 type echoHandler struct {
-	closed chan struct{}
+	closed chan string
 }
 
 func newEchoHandler() *echoHandler {
-	return &echoHandler{closed: make(chan struct{}, 1)}
+	return &echoHandler{closed: make(chan string, 1)}
 }
 
 func (h *echoHandler) Connect(c *server.Client) server.Session {
@@ -41,8 +41,8 @@ func (s *echoSession) Handle(msg irc.Message) {
 	}
 }
 
-func (s *echoSession) Closed() {
-	s.h.closed <- struct{}{}
+func (s *echoSession) Closed(reason string) {
+	s.h.closed <- reason
 }
 
 // start runs an echo server and connects to it.
@@ -92,17 +92,43 @@ func TestDisconnectFlushesError(t *testing.T) {
 }
 
 func TestSessionClosed(t *testing.T) {
-	h := newEchoHandler()
-	addr, _ := servertest.Start(t, config.Default(), h)
-	c := servertest.Dial(t, addr)
+	tests := []struct {
+		name string
+		quit func(c *servertest.Conn)
+		want string
+	}{
+		{
+			name: "disconnect",
+			quit: func(c *servertest.Conn) { c.Send("QUIT\r\n") },
+			want: "bye",
+		},
+		{
+			name: "connection closed",
+			quit: func(c *servertest.Conn) { c.Close() },
+			want: "Connection closed",
+		},
+	}
 
-	c.Send("QUIT\r\n")
-	c.ExpectPrefix("ERROR ")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newEchoHandler()
+			addr, _ := servertest.Start(t, config.Default(), h)
+			c := servertest.Dial(t, addr)
 
-	select {
-	case <-h.closed:
-	case <-time.After(servertest.Timeout):
-		t.Fatal("Closed was not called")
+			// make sure the client is being served
+			c.Send("PING x\r\n")
+			c.Expect("PING x\r\n")
+
+			tt.quit(c)
+			select {
+			case got := <-h.closed:
+				if got != tt.want {
+					t.Errorf("reason = %q, want %q", got, tt.want)
+				}
+			case <-time.After(servertest.Timeout):
+				t.Fatal("Closed was not called")
+			}
+		})
 	}
 }
 

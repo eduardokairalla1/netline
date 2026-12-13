@@ -13,6 +13,6 @@ type Session interface {
 	// handle is called for each valid message, from the client's reader.
 	Handle(msg irc.Message)
 
-	// closed is called once, after the client disconnects.
-	Closed()
+	// closed is called once, after the client disconnects, with the reason.
+	Closed(reason string)
 }

@@ -87,7 +87,7 @@ func (s *Server) serveClient(c *Client) {
 	log.Printf("client connected: %s", c.remote)
 
 	session := s.handler.Connect(c)
-	defer session.Closed()
+	defer func() { session.Closed(c.closeReason()) }()
 
 	// watch for timeouts
 	s.wg.Go(func() {
@@ -117,6 +117,7 @@ func (s *Server) closeClients() {
 	s.mu.Lock()
 
 	for c := range s.clients {
+		c.setReason("Server shutting down")
 		c.Close()
 	}
 

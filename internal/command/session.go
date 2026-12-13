@@ -38,7 +38,7 @@ func (s *session) Handle(msg irc.Message) {
 }
 
 // Closed releases the user's state.
-func (s *session) Closed() {
+func (s *session) Closed(string) {
 	s.h.state.RemoveUser(s.user)
 }
 
