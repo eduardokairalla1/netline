@@ -20,6 +20,7 @@ const (
 	ErrNoNicknameGiven   = "431"
 	ErrErroneousNickname = "432"
 	ErrNicknameInUse     = "433"
+	ErrNotOnChannel      = "442"
 	ErrNotRegistered     = "451"
 	ErrNeedMoreParams    = "461"
 	ErrAlreadyRegistered = "462"

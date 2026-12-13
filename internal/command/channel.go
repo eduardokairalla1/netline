@@ -1,6 +1,7 @@
 package command
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/eduardokairalla1/netline/internal/irc"
@@ -23,6 +24,27 @@ func (s *session) handleJoin(msg irc.Message) {
 		// announce the join to everyone, the user included
 		s.sendTo(ch.Members(), s.from("JOIN", ch.Name()))
 		s.sendNames(ch)
+	}
+}
+
+// handlePart handles PART <channel>{,<channel>} [:<reason>].
+func (s *session) handlePart(msg irc.Message) {
+	params := []string{""}
+	if len(msg.Params) > 1 && msg.Params[1] != "" {
+		params = append(params, msg.Params[1])
+	}
+
+	for name := range strings.SplitSeq(msg.Params[0], ",") {
+		ch, members, err := s.h.state.Part(s.user, name)
+		switch {
+		case errors.Is(err, state.ErrNoSuchChannel):
+			s.reply(irc.ErrNoSuchChannel, name, "No such channel")
+		case errors.Is(err, state.ErrNotOnChannel):
+			s.reply(irc.ErrNotOnChannel, name, "You're not on that channel")
+		default:
+			params[0] = ch.Name()
+			s.sendTo(members, s.from("PART", params...))
+		}
 	}
 }
 

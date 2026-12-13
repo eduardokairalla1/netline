@@ -74,6 +74,10 @@ var commands = map[string]command{
 		handle:    (*session).handleJoin,
 		minParams: 1,
 	},
+	"PART": {
+		handle:    (*session).handlePart,
+		minParams: 1,
+	},
 	"NAMES": {
 		handle: (*session).handleNames,
 	},

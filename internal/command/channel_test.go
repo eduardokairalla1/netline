@@ -76,6 +76,33 @@ func TestJoinBeforeRegistration(t *testing.T) {
 	c.Expect(":netline 451 * :You have not registered\r\n")
 }
 
+func TestPart(t *testing.T) {
+	addr, _ := startServer(t, config.Default())
+	alice := connect(t, addr, "alice")
+	bob := connect(t, addr, "bob")
+	join(alice, "alice", "#go")
+	join(bob, "bob", "#go")
+	alice.ExpectPrefix(":bob!bob@127.0.0.1 JOIN #go")
+
+	bob.Send("PART #GO :see you\r\n")
+	bob.Expect(":bob!bob@127.0.0.1 PART #go :see you\r\n")
+	alice.Expect(":bob!bob@127.0.0.1 PART #go :see you\r\n")
+
+	alice.Send("PART #go\r\n")
+	alice.Expect(":alice!alice@127.0.0.1 PART #go\r\n")
+}
+
+func TestPartErrors(t *testing.T) {
+	addr, _ := startServer(t, config.Default())
+	alice := connect(t, addr, "alice")
+	bob := connect(t, addr, "bob")
+	join(alice, "alice", "#go")
+
+	bob.Send("PART #nope,#go\r\n")
+	bob.Expect(":netline 403 bob #nope :No such channel\r\n")
+	bob.Expect(":netline 442 bob #go :You're not on that channel\r\n")
+}
+
 func TestNames(t *testing.T) {
 	addr, _ := startServer(t, config.Default())
 	alice := connect(t, addr, "alice")
