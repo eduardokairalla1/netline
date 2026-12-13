@@ -12,15 +12,12 @@ import (
 	"github.com/eduardokairalla1/netline/internal/irc"
 )
 
-// flushMarker tells the writer to close the client after the lines before it.
-const flushMarker = ""
-
 // Client is a single connection to the server.
 type Client struct {
 	conn   net.Conn
 	remote string
 	host   string
-	out    chan string
+	out    *sendQueue
 
 	writeTimeout time.Duration
 
@@ -40,7 +37,7 @@ type Client struct {
 // newClient returns a new Client for the given connection.
 func newClient(
 	conn net.Conn,
-	sendQueue int,
+	sendQueueBytes int,
 	writeTimeout time.Duration,
 ) *Client {
 	remote := conn.RemoteAddr().String()
@@ -55,7 +52,7 @@ func newClient(
 		conn:         conn,
 		remote:       remote,
 		host:         host,
-		out:          make(chan string, sendQueue),
+		out:          newSendQueue(sendQueueBytes),
 		writeTimeout: writeTimeout,
 		done:         make(chan struct{}),
 		activity:     make(chan struct{}, 1),
@@ -89,16 +86,8 @@ func (c *Client) Send(msg irc.Message) {
 		return
 	}
 
-	select {
-
-	// finalize the client
-	case <-c.done:
-
-	// send the message
-	case c.out <- msg.String() + "\r\n":
-
 	// send queue is full: disconnect the client
-	default:
+	if err := c.out.push(msg.String() + "\r\n"); err != nil {
 		log.Printf("send queue full, disconnecting %s", c.remote)
 		c.Close()
 	}
@@ -128,18 +117,7 @@ func (c *Client) closeAfterFlush() {
 		return
 	}
 
-	select {
-
-	// client is closed: do nothing
-	case <-c.done:
-
-	// queue the flush marker
-	case c.out <- flushMarker:
-
-	// send queue is full: close the client immediately
-	default:
-		c.Close()
-	}
+	c.out.pushFlush()
 }
 
 // serve runs the client until it disconnects, calling handle per message.
@@ -209,33 +187,47 @@ func (c *Client) readLoop(handle func(irc.Message)) {
 	}
 }
 
-// writeLoop writes queued lines until the client is closed or a write fails.
+// writeLoop writes queued items until the client is closed or a write fails.
 func (c *Client) writeLoop() {
 	for {
-		select {
+		it, ok := c.out.pop(c.done)
 
 		// client is closed: stop writing
-		case <-c.done:
+		if !ok {
+			return
+		}
+
+		switch {
+
+		// flush done: close the client
+		case it.flush:
+			c.Close()
 			return
 
-		// write a line to the connection
-		case line := <-c.out:
-
-			// flush done: close the client
-			if line == flushMarker {
-				c.Close()
-				return
-			}
-
-			// write a line to the connection
-			_ = c.conn.SetWriteDeadline(time.Now().Add(c.writeTimeout))
-			if _, err := io.WriteString(c.conn, line); err != nil {
-				if !isClosedErr(err) {
-					log.Printf("write error (%s): %v", c.remote, err)
-				}
-				c.Close()
+		// write a single line
+		default:
+			if !c.write(it.line) {
 				return
 			}
 		}
 	}
+}
+
+// write writes a line. On failure it closes the client and returns false.
+func (c *Client) write(line string) bool {
+	// set the write deadline
+	_ = c.conn.SetWriteDeadline(time.Now().Add(c.writeTimeout))
+
+	// write the line
+	if _, err := io.WriteString(c.conn, line); err != nil {
+
+		// connection closed or write error: close the client
+		if !isClosedErr(err) {
+			log.Printf("write error (%s): %v", c.remote, err)
+		}
+		c.Close()
+		return false
+	}
+
+	return true
 }
