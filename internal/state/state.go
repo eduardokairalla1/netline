@@ -3,6 +3,7 @@ package state
 
 import (
 	"sync"
+	"time"
 )
 
 // State is the shared server state.
@@ -20,6 +21,16 @@ func New() *State {
 		nicks:    make(map[string]*User),
 		channels: make(map[string]*Channel),
 	}
+}
+
+// Register makes u visible to other users. Set Username and Realname
+// before calling it: they must not change afterwards.
+func (s *State) Register(u *User) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	u.registered = true
+	u.signOn = time.Now()
 }
 
 // RemoveUser releases u's nickname and channels. It returns the users who

@@ -14,6 +14,7 @@ func (s *session) handlePrivmsg(msg irc.Message) {
 	case len(msg.Params) == 1 || msg.Params[1] == "":
 		s.reply(irc.ErrNoTextToSend, "No text to send")
 	default:
+		s.user.MarkMessage()
 		s.deliver(msg, true)
 	}
 }
@@ -23,6 +24,7 @@ func (s *session) handleNotice(msg irc.Message) {
 	if len(msg.Params) < 2 || msg.Params[1] == "" {
 		return
 	}
+	s.user.MarkMessage()
 	s.deliver(msg, false)
 }
 

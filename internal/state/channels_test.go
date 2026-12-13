@@ -7,7 +7,7 @@ import (
 	"github.com/eduardokairalla1/netline/internal/state"
 )
 
-// newNamedUser returns a user with a nickname.
+// newNamedUser returns a registered user with a nickname.
 func newNamedUser(t *testing.T, st *state.State, nick string) *state.User {
 	t.Helper()
 
@@ -15,6 +15,7 @@ func newNamedUser(t *testing.T, st *state.State, nick string) *state.User {
 	if err := st.ClaimNick(u, nick); err != nil {
 		t.Fatalf("ClaimNick(%q): %v", nick, err)
 	}
+	st.Register(u)
 	return u
 }
 
@@ -179,5 +180,42 @@ func TestUserLookup(t *testing.T) {
 
 	if st.User("ALICE") != alice || st.User("bob") != nil {
 		t.Error("User lookup failed")
+	}
+
+	// users are hidden until they register
+	pending := newUser()
+	if err := st.ClaimNick(pending, "pending"); err != nil {
+		t.Fatalf("ClaimNick: %v", err)
+	}
+	if st.User("pending") != nil {
+		t.Error("unregistered user is visible")
+	}
+}
+
+func TestChannels(t *testing.T) {
+	st := state.New()
+	alice := newNamedUser(t, st, "alice")
+	bob := newNamedUser(t, st, "bob")
+	st.Join(alice, "#b")
+	st.Join(alice, "#A")
+	st.Join(bob, "#c")
+	st.Join(bob, "#b")
+
+	names := func(channels []*state.Channel) []string {
+		out := make([]string, len(channels))
+		for i, ch := range channels {
+			out[i] = ch.Name()
+		}
+		return out
+	}
+
+	if got := names(st.Channels()); !equal(got, []string{"#A", "#b", "#c"}) {
+		t.Errorf("Channels = %v", got)
+	}
+	if got := names(st.ChannelsOf(alice)); !equal(got, []string{"#A", "#b"}) {
+		t.Errorf("ChannelsOf = %v", got)
+	}
+	if got := st.Channel("#b").Count(); got != 2 {
+		t.Errorf("Count = %d, want 2", got)
 	}
 }

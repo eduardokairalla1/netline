@@ -2,6 +2,7 @@ package command
 
 import (
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -115,20 +116,12 @@ func (s *session) sendNames(ch *state.Channel) {
 		nicks[i] = m.Nick()
 	}
 
-	// room left for nicks in ":server 353 nick = #channel :...\r\n"
-	head := ":" + s.h.cfg.Server.Name + " " + irc.RplNamReply + " " +
-		s.nickOrStar() + " = " + ch.Name() + " :"
-	room := irc.MaxMessageLength - len("\r\n") - len(head)
+	msgs := s.splitReply(irc.RplNamReply, []string{"=", ch.Name()}, nicks)
+	msgs = append(msgs,
+		s.numeric(irc.RplEndOfNames, ch.Name(), "End of /NAMES list"))
 
 	// send gradually: big channels would overflow the send queue
-	s.client.SendBatch(func(yield func(irc.Message) bool) {
-		for _, line := range chunk(nicks, room) {
-			if !yield(s.numeric(irc.RplNamReply, "=", ch.Name(), line)) {
-				return
-			}
-		}
-		yield(s.numeric(irc.RplEndOfNames, ch.Name(), "End of /NAMES list"))
-	})
+	s.client.SendBatch(slices.Values(msgs))
 }
 
 // chunk joins words with spaces into lines of at most size bytes.

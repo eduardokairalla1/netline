@@ -115,6 +115,7 @@ func (s *session) tryRegister() {
 	}
 
 	s.registered = true
+	s.h.state.Register(s.user)
 	s.client.MarkRegistered()
 	s.welcome()
 }
@@ -137,10 +138,10 @@ func (s *session) welcome() {
 		"CHANNELLEN="+strconv.Itoa(irc.MaxChannelLength),
 		"CHANTYPES=#",
 		"NICKLEN="+strconv.Itoa(irc.MaxNickLength),
+		"SAFELIST",
 		"TOPICLEN="+strconv.Itoa(irc.MaxTopicLength),
 		"USERLEN="+strconv.Itoa(irc.MaxUserLength),
 		"are supported by this server")
 
-	// MOTD is not implemented yet
-	s.reply(irc.ErrNoMotd, "MOTD File is missing")
+	s.sendMotd()
 }

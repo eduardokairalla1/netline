@@ -91,4 +91,16 @@ var commands = map[string]command{
 	"NOTICE": {
 		handle: (*session).handleNotice,
 	},
+	"MOTD": {
+		handle: (*session).handleMotd,
+	},
+	"WHO": {
+		handle: (*session).handleWho,
+	},
+	"WHOIS": {
+		handle: (*session).handleWhois,
+	},
+	"LIST": {
+		handle: (*session).handleList,
+	},
 }

@@ -34,6 +34,9 @@ func TestLoad(t *testing.T) {
 server:
   name: irc.example.com
   listen: "127.0.0.1:7000"
+  motd: |
+    Hello
+    World
 timeouts:
   registration: 30s
   ping_interval: 5m
@@ -52,6 +55,7 @@ limits:
 		Server: config.Server{
 			Name:   "irc.example.com",
 			Listen: "127.0.0.1:7000",
+			MOTD:   "Hello\nWorld\n",
 		},
 		Timeouts: config.Timeouts{
 			Registration: 30 * time.Second,
