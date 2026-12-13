@@ -40,3 +40,27 @@ func TestMotdMissing(t *testing.T) {
 	c.Send("MOTD\r\n")
 	c.Expect(":netline 422 edu :MOTD File is missing\r\n")
 }
+
+func TestWho(t *testing.T) {
+	addr, _ := startServer(t, config.Default())
+	alice := connect(t, addr, "alice")
+	bob := connect(t, addr, "bob")
+	join(alice, "alice", "#go")
+	join(bob, "bob", "#go")
+	alice.ExpectPrefix(":bob!")
+
+	alice.Send("WHO #GO\r\n")
+	alice.Expect(":netline 352 alice #go alice 127.0.0.1 netline alice H " +
+		":0 Test User\r\n")
+	alice.Expect(":netline 352 alice #go bob 127.0.0.1 netline bob H " +
+		":0 Test User\r\n")
+	alice.Expect(":netline 315 alice #GO :End of /WHO list\r\n")
+
+	alice.Send("WHO bob\r\n")
+	alice.ExpectPrefix(":netline 352 alice * bob ")
+	alice.Expect(":netline 315 alice bob :End of /WHO list\r\n")
+
+	alice.Send("WHO nobody\r\nWHO\r\n")
+	alice.Expect(":netline 315 alice nobody :End of /WHO list\r\n")
+	alice.Expect(":netline 315 alice * :End of /WHO list\r\n")
+}

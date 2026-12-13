@@ -8,11 +8,14 @@ const (
 	RplMyInfo   = "004"
 	RplISupport = "005"
 
+	RplEndOfWho = "315"
+
 	RplNoTopic      = "331"
 	RplTopic        = "332"
 	RplTopicWhoTime = "333"
 	RplNamReply     = "353"
 	RplEndOfNames   = "366"
+	RplWhoReply     = "352"
 	RplMotd         = "372"
 	RplMotdStart    = "375"
 	RplEndOfMotd    = "376"
