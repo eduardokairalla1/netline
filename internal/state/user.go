@@ -2,6 +2,8 @@ package state
 
 import (
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"github.com/eduardokairalla1/netline/internal/irc"
 )
@@ -21,6 +23,10 @@ type User struct {
 
 	channels   map[*Channel]struct{}
 	registered bool
+	signOn     time.Time
+
+	// last PRIVMSG or NOTICE, in Unix nanoseconds
+	lastMessage atomic.Int64
 
 	Username string
 	Realname string
@@ -62,4 +68,23 @@ func (u *User) Prefix() string {
 // Send sends msg to the user.
 func (u *User) Send(msg irc.Message) {
 	u.conn.Send(msg)
+}
+
+// SignOn returns when the user registered.
+func (u *User) SignOn() time.Time {
+	return u.signOn
+}
+
+// MarkMessage records that the user sent a message, for the idle time.
+func (u *User) MarkMessage() {
+	u.lastMessage.Store(time.Now().UnixNano())
+}
+
+// Idle returns the time since the user's last message, or since sign-on.
+func (u *User) Idle() time.Duration {
+	last := u.signOn
+	if ns := u.lastMessage.Load(); ns != 0 {
+		last = time.Unix(0, ns)
+	}
+	return time.Since(last)
 }

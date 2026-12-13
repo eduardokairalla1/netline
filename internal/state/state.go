@@ -3,6 +3,7 @@ package state
 
 import (
 	"sync"
+	"time"
 )
 
 // State is the shared server state.
@@ -29,6 +30,7 @@ func (s *State) Register(u *User) {
 	defer s.mu.Unlock()
 
 	u.registered = true
+	u.signOn = time.Now()
 }
 
 // RemoveUser releases u's nickname and channels. It returns the users who
