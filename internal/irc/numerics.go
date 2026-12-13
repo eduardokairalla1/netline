@@ -14,6 +14,9 @@ const (
 	RplWhoisIdle     = "317"
 	RplEndOfWhois    = "318"
 	RplWhoisChannels = "319"
+	RplListStart     = "321"
+	RplList          = "322"
+	RplListEnd       = "323"
 
 	RplNoTopic      = "331"
 	RplTopic        = "332"

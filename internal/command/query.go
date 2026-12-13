@@ -79,3 +79,35 @@ func (s *session) sendWhois(u *state.User) {
 		strconv.FormatInt(u.SignOn().Unix(), 10),
 		"seconds idle, signon time")
 }
+
+// handleList handles LIST [<channel>{,<channel>}].
+func (s *session) handleList(msg irc.Message) {
+	var channels []*state.Channel
+	if len(msg.Params) > 0 && msg.Params[0] != "" {
+		for name := range strings.SplitSeq(msg.Params[0], ",") {
+			if ch := s.h.state.Channel(name); ch != nil {
+				channels = append(channels, ch)
+			}
+		}
+	} else {
+		channels = s.h.state.Channels()
+	}
+
+	// built as the client reads: large networks would overflow the queue
+	s.client.SendBatch(func(yield func(irc.Message) bool) {
+		if !yield(s.numeric(irc.RplListStart, "Channel", "Users  Name")) {
+			return
+		}
+
+		// send each channel's info, one line per channel
+		for _, ch := range channels {
+			count := strconv.Itoa(ch.Count())
+			if !yield(
+				s.numeric(irc.RplList, ch.Name(), count, ch.Topic().Text),
+			) {
+				return
+			}
+		}
+		yield(s.numeric(irc.RplListEnd, "End of /LIST"))
+	})
+}

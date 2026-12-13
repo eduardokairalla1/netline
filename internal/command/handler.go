@@ -100,4 +100,7 @@ var commands = map[string]command{
 	"WHOIS": {
 		handle: (*session).handleWhois,
 	},
+	"LIST": {
+		handle: (*session).handleList,
+	},
 }

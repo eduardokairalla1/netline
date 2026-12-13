@@ -106,6 +106,30 @@ func TestWho(t *testing.T) {
 	alice.Expect(":netline 315 alice * :End of /WHO list\r\n")
 }
 
+func TestList(t *testing.T) {
+	addr, _ := startServer(t, config.Default())
+	alice := connect(t, addr, "alice")
+	bob := connect(t, addr, "bob")
+	join(alice, "alice", "#go")
+	join(bob, "bob", "#go")
+	alice.ExpectPrefix(":bob!bob@127.0.0.1 JOIN #go")
+	join(bob, "bob", "#rust")
+	bob.Send("TOPIC #go :Gophers\r\n")
+	bob.ExpectPrefix(":bob!")
+	alice.ExpectPrefix(":bob!bob@127.0.0.1 TOPIC #go")
+
+	alice.Send("LIST\r\n")
+	alice.Expect(":netline 321 alice Channel :Users  Name\r\n")
+	alice.Expect(":netline 322 alice #go 2 Gophers\r\n")
+	alice.Expect(":netline 322 alice #rust 1 :\r\n")
+	alice.Expect(":netline 323 alice :End of /LIST\r\n")
+
+	alice.Send("LIST #rust,#nope\r\n")
+	alice.ExpectPrefix(":netline 321 ")
+	alice.ExpectPrefix(":netline 322 alice #rust ")
+	alice.ExpectPrefix(":netline 323 ")
+}
+
 func TestIdleTime(t *testing.T) {
 	addr, _ := startServer(t, config.Default())
 	alice := connect(t, addr, "alice")
