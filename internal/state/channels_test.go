@@ -172,3 +172,12 @@ func TestRemoveUserLeavesChannels(t *testing.T) {
 		t.Error("alice is still on #go")
 	}
 }
+
+func TestUserLookup(t *testing.T) {
+	st := state.New()
+	alice := newNamedUser(t, st, "alice")
+
+	if st.User("ALICE") != alice || st.User("bob") != nil {
+		t.Error("User lookup failed")
+	}
+}

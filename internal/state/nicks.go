@@ -22,6 +22,14 @@ func (s *State) ClaimNick(u *User, nick string) error {
 	return nil
 }
 
+// User returns the user with the given nickname, or nil.
+func (s *State) User(nick string) *User {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.nicks[irc.FoldNick(nick)]
+}
+
 // releaseNick frees u's nickname. Caller must hold s.mu.
 func (s *State) releaseNick(u *User) {
 	nick := u.Nick()
