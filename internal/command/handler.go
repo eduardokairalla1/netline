@@ -85,4 +85,10 @@ var commands = map[string]command{
 		handle:    (*session).handleTopic,
 		minParams: 1,
 	},
+	"PRIVMSG": {
+		handle: (*session).handlePrivmsg,
+	},
+	"NOTICE": {
+		handle: (*session).handleNotice,
+	},
 }

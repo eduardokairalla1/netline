@@ -14,10 +14,14 @@ const (
 	RplNamReply     = "353"
 	RplEndOfNames   = "366"
 
-	ErrNoSuchChannel = "403"
+	ErrNoSuchNick       = "401"
+	ErrNoSuchChannel    = "403"
+	ErrCannotSendToChan = "404"
 
 	ErrNoOrigin          = "409"
 	ErrInvalidCapCmd     = "410"
+	ErrNoRecipient       = "411"
+	ErrNoTextToSend      = "412"
 	ErrUnknownCommand    = "421"
 	ErrNoMotd            = "422"
 	ErrNoNicknameGiven   = "431"
