@@ -38,6 +38,9 @@ linters:
         - diagnostic
         - performance
         - style
+      settings:
+        hugeParam:
+          sizeThreshold: 256 # small read-only structs (Config) go by value
   exclusions:
     presets:
       - std-error-handling

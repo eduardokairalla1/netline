@@ -16,6 +16,7 @@ type Config struct {
 type Server struct {
 	Name   string `yaml:"name"`
 	Listen string `yaml:"listen"`
+	MOTD   string `yaml:"motd"` // message of the day, "" for none
 }
 
 // Timeouts controls how long the server waits for clients.
