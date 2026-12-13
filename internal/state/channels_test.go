@@ -191,3 +191,25 @@ func TestUserLookup(t *testing.T) {
 		t.Error("unregistered user is visible")
 	}
 }
+
+func TestChannels(t *testing.T) {
+	st := state.New()
+	alice := newNamedUser(t, st, "alice")
+	bob := newNamedUser(t, st, "bob")
+	st.Join(alice, "#b")
+	st.Join(alice, "#A")
+	st.Join(bob, "#c")
+	st.Join(bob, "#b")
+
+	names := func(channels []*state.Channel) []string {
+		out := make([]string, len(channels))
+		for i, ch := range channels {
+			out[i] = ch.Name()
+		}
+		return out
+	}
+
+	if got := names(st.ChannelsOf(alice)); !equal(got, []string{"#A", "#b"}) {
+		t.Errorf("ChannelsOf = %v", got)
+	}
+}
