@@ -97,4 +97,7 @@ var commands = map[string]command{
 	"WHO": {
 		handle: (*session).handleWho,
 	},
+	"WHOIS": {
+		handle: (*session).handleWhois,
+	},
 }

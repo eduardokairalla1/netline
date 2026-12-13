@@ -8,7 +8,12 @@ const (
 	RplMyInfo   = "004"
 	RplISupport = "005"
 
-	RplEndOfWho = "315"
+	RplWhoisUser     = "311"
+	RplWhoisServer   = "312"
+	RplEndOfWho      = "315"
+	RplWhoisIdle     = "317"
+	RplEndOfWhois    = "318"
+	RplWhoisChannels = "319"
 
 	RplNoTopic      = "331"
 	RplTopic        = "332"
