@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"io"
+	"iter"
 	"log"
 	"net"
 	"sync"
@@ -95,6 +96,15 @@ func (c *Client) Send(msg irc.Message) {
 		c.setReason("SendQ exceeded")
 		c.Close()
 	}
+}
+
+// SendBatch queues a long reply, sent as the client reads it. It does not
+// count against the send queue. msgs runs on the writer goroutine.
+func (c *Client) SendBatch(msgs iter.Seq[irc.Message]) {
+	if c.closing.Load() {
+		return
+	}
+	c.out.pushBatch(msgs)
 }
 
 // Close closes the client connection and stops the read and write loops.
@@ -221,6 +231,25 @@ func (c *Client) writeLoop() {
 		case it.flush:
 			c.Close()
 			return
+
+		// write the batch one message at a time
+		case it.batch != nil:
+
+			// iterate over the batch
+			for msg := range it.batch {
+
+				// validate the message before sending it
+				if err := msg.Validate(); err != nil {
+					log.Printf("dropping invalid message to %s: %v",
+						c.remote, err)
+					continue
+				}
+
+				// write the message or close the client on failure
+				if !c.write(msg.String() + "\r\n") {
+					return
+				}
+			}
 
 		// write a single line
 		default:

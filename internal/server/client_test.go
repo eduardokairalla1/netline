@@ -124,6 +124,84 @@ func TestSendQueueFreesWrittenBytes(t *testing.T) {
 	}
 }
 
+func TestSendBatch(t *testing.T) {
+	c, peer := newPipeClient(t)
+	go c.writeLoop()
+	reader := bufio.NewReader(peer)
+
+	// a batch far larger than the queue, between two normal lines
+	const n = 100
+	batch := func(yield func(irc.Message) bool) {
+		for range n {
+			msg := irc.Message{Command: "NOTICE", Params: []string{
+				"bob", strings.Repeat("b", 80),
+			}}
+			if !yield(msg) {
+				return
+			}
+		}
+		yield(irc.Message{Command: "NOTICE", Params: []string{"bob", "x\r"}})
+	}
+
+	c.Send(irc.Message{Command: "PING", Params: []string{"first"}})
+	c.SendBatch(batch)
+	c.Send(irc.Message{Command: "PING", Params: []string{"last"}})
+
+	want := []string{"PING first\r\n"}
+	for range n {
+		want = append(want, "NOTICE bob "+strings.Repeat("b", 80)+"\r\n")
+	}
+	want = append(want, "PING last\r\n") // the invalid NOTICE is dropped
+
+	for i, w := range want {
+		got, err := reader.ReadString('\n')
+		if err != nil || got != w {
+			t.Fatalf("line %d = %q (err %v), want %q", i, got, err, w)
+		}
+	}
+	if isClosed(c) {
+		t.Fatal("client closed by a batch")
+	}
+}
+
+func TestSendBatchStopsWhenClosed(t *testing.T) {
+	c, peer := newPipeClient(t)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		c.writeLoop()
+	}()
+
+	pulled := 0
+	c.SendBatch(func(yield func(irc.Message) bool) {
+		for {
+			pulled++
+			if !yield(irc.Message{Command: "PING", Params: []string{"x"}}) {
+				return
+			}
+		}
+	})
+
+	// read one line, then hang up: the writer must stop pulling
+	if _, err := bufio.NewReader(peer).ReadString('\n'); err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	_ = peer.Close()
+
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("writer did not stop")
+	}
+	if pulled > 3 {
+		t.Errorf("pulled %d messages after the client left", pulled)
+	}
+
+	// batches after closing are dropped
+	c.closing.Store(true)
+	c.SendBatch(func(func(irc.Message) bool) { t.Error("batch pulled") })
+}
+
 func TestCloseIsIdempotent(t *testing.T) {
 	c, _ := newPipeClient(t)
 

@@ -1,11 +1,17 @@
 package server
 
-import "sync"
+import (
+	"iter"
+	"sync"
+
+	"github.com/eduardokairalla1/netline/internal/irc"
+)
 
 // item is one entry of the send queue.
 type item struct {
-	line  string // a formatted line, CRLF included
-	flush bool   // or the end: close after the items before
+	line  string                // a formatted line, CRLF included
+	batch iter.Seq[irc.Message] // or messages pulled as the writer drains
+	flush bool                  // or the end: close after the items before
 }
 
 // sendQueue holds the lines waiting to be written, limited in bytes.
@@ -37,6 +43,13 @@ func (q *sendQueue) push(line string) error {
 	q.bytes += len(line)
 	q.add(item{line: line})
 	return nil
+}
+
+// pushBatch queues messages that do not count against the limit.
+func (q *sendQueue) pushBatch(batch iter.Seq[irc.Message]) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.add(item{batch: batch})
 }
 
 // pushFlush queues the end of the stream.
