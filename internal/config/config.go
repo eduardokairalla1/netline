@@ -28,7 +28,7 @@ type Timeouts struct {
 
 // Limits bounds what a single client can use.
 type Limits struct {
-	SendQueue int `yaml:"send_queue"`
+	SendQueue int `yaml:"send_queue"` // bytes
 }
 
 // Default returns the default configuration.
@@ -45,7 +45,7 @@ func Default() Config {
 			Write:        15 * time.Second,
 		},
 		Limits: Limits{
-			SendQueue: 64,
+			SendQueue: 100 * 1024,
 		},
 	}
 }

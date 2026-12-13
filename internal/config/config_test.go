@@ -40,7 +40,7 @@ timeouts:
   ping_timeout: 1m30s
   write: 10s
 limits:
-  send_queue: 128
+  send_queue: 4096
 `)
 
 	got, err := config.Load(path)
@@ -59,7 +59,7 @@ limits:
 			PingTimeout:  90 * time.Second,
 			Write:        10 * time.Second,
 		},
-		Limits: config.Limits{SendQueue: 128},
+		Limits: config.Limits{SendQueue: 4096},
 	}
 	if got != want {
 		t.Fatalf("Load =\n%+v\nwant\n%+v", got, want)
@@ -170,6 +170,10 @@ func TestValidate(t *testing.T) {
 		},
 		{"zero write", func(c *config.Config) { c.Timeouts.Write = 0 }},
 		{"zero send queue", func(c *config.Config) { c.Limits.SendQueue = 0 }},
+		{
+			"send queue smaller than a message",
+			func(c *config.Config) { c.Limits.SendQueue = 511 },
+		},
 	}
 
 	for _, tt := range tests {

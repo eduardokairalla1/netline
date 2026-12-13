@@ -70,4 +70,25 @@ var commands = map[string]command{
 		handle:             (*session).handleQuit,
 		beforeRegistration: true,
 	},
+	"JOIN": {
+		handle:    (*session).handleJoin,
+		minParams: 1,
+	},
+	"PART": {
+		handle:    (*session).handlePart,
+		minParams: 1,
+	},
+	"NAMES": {
+		handle: (*session).handleNames,
+	},
+	"TOPIC": {
+		handle:    (*session).handleTopic,
+		minParams: 1,
+	},
+	"PRIVMSG": {
+		handle: (*session).handlePrivmsg,
+	},
+	"NOTICE": {
+		handle: (*session).handleNotice,
+	},
 }

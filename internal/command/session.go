@@ -37,18 +37,40 @@ func (s *session) Handle(msg irc.Message) {
 	}
 }
 
-// Closed releases the user's state.
-func (s *session) Closed() {
-	s.h.state.RemoveUser(s.user)
+// Closed releases the user's state and tells its peers it quit.
+func (s *session) Closed(reason string) {
+	quit := s.from("QUIT", reason)
+	s.sendTo(s.h.state.RemoveUser(s.user), quit)
 }
 
-// reply sends a numeric reply, with the user's nick as first param.
-func (s *session) reply(numeric string, params ...string) {
-	s.user.Send(irc.Message{
+// reply sends a numeric reply.
+func (s *session) reply(code string, params ...string) {
+	s.user.Send(s.numeric(code, params...))
+}
+
+// numeric returns a numeric reply, with the user's nick as first param.
+func (s *session) numeric(code string, params ...string) irc.Message {
+	return irc.Message{
 		Prefix:  s.h.cfg.Server.Name,
-		Command: numeric,
+		Command: code,
 		Params:  append([]string{s.nickOrStar()}, params...),
-	})
+	}
+}
+
+// from returns a message sent by the user.
+func (s *session) from(command string, params ...string) irc.Message {
+	return irc.Message{
+		Prefix:  s.user.Prefix(),
+		Command: command,
+		Params:  params,
+	}
+}
+
+// sendTo sends msg to each user.
+func (s *session) sendTo(users []*state.User, msg irc.Message) {
+	for _, u := range users {
+		u.Send(msg)
+	}
 }
 
 // nickOrStar returns the nickname, or "*" before NICK.

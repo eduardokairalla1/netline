@@ -121,6 +121,11 @@ func (c *Conn) ExpectPrefix(prefix string) string {
 	return got
 }
 
+// Close closes the connection.
+func (c *Conn) Close() {
+	_ = c.conn.Close()
+}
+
 // ExpectEOF checks that the server closed the connection.
 func (c *Conn) ExpectEOF() {
 	c.t.Helper()

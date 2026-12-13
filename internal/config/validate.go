@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/eduardokairalla1/netline/internal/irc"
 )
 
 // ErrInvalid is wrapped by every validation error.
@@ -36,8 +38,10 @@ func (cfg Config) Validate() error {
 		}
 	}
 
-	if cfg.Limits.SendQueue <= 0 {
-		return fmt.Errorf("%w: limits.send_queue must be positive", ErrInvalid)
+	// send queue must be at least irc.MaxMessageLength bytes to avoid
+	if cfg.Limits.SendQueue < irc.MaxMessageLength {
+		return fmt.Errorf("%w: limits.send_queue must be at least %d bytes",
+			ErrInvalid, irc.MaxMessageLength)
 	}
 
 	return nil

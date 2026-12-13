@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"io"
+	"iter"
 	"log"
 	"net"
 	"sync"
@@ -12,15 +13,12 @@ import (
 	"github.com/eduardokairalla1/netline/internal/irc"
 )
 
-// flushMarker tells the writer to close the client after the lines before it.
-const flushMarker = ""
-
 // Client is a single connection to the server.
 type Client struct {
 	conn   net.Conn
 	remote string
 	host   string
-	out    chan string
+	out    *sendQueue
 
 	writeTimeout time.Duration
 
@@ -29,6 +27,9 @@ type Client struct {
 
 	// set by closeAfterFlush
 	closing atomic.Bool
+
+	// why the client left, set once
+	reason atomic.Pointer[string]
 
 	// signals the keepalive after each message
 	activity chan struct{}
@@ -40,7 +41,7 @@ type Client struct {
 // newClient returns a new Client for the given connection.
 func newClient(
 	conn net.Conn,
-	sendQueue int,
+	sendQueueBytes int,
 	writeTimeout time.Duration,
 ) *Client {
 	remote := conn.RemoteAddr().String()
@@ -55,7 +56,7 @@ func newClient(
 		conn:         conn,
 		remote:       remote,
 		host:         host,
-		out:          make(chan string, sendQueue),
+		out:          newSendQueue(sendQueueBytes),
 		writeTimeout: writeTimeout,
 		done:         make(chan struct{}),
 		activity:     make(chan struct{}, 1),
@@ -89,19 +90,21 @@ func (c *Client) Send(msg irc.Message) {
 		return
 	}
 
-	select {
-
-	// finalize the client
-	case <-c.done:
-
-	// send the message
-	case c.out <- msg.String() + "\r\n":
-
 	// send queue is full: disconnect the client
-	default:
+	if err := c.out.push(msg.String() + "\r\n"); err != nil {
 		log.Printf("send queue full, disconnecting %s", c.remote)
+		c.setReason("SendQ exceeded")
 		c.Close()
 	}
+}
+
+// SendBatch queues a long reply, sent as the client reads it. It does not
+// count against the send queue. msgs runs on the writer goroutine.
+func (c *Client) SendBatch(msgs iter.Seq[irc.Message]) {
+	if c.closing.Load() {
+		return
+	}
+	c.out.pushBatch(msgs)
 }
 
 // Close closes the client connection and stops the read and write loops.
@@ -114,11 +117,25 @@ func (c *Client) Close() {
 
 // Disconnect sends ERROR and closes the client once it is written.
 func (c *Client) Disconnect(reason string) {
+	c.setReason(reason)
 	c.Send(irc.Message{
 		Command: "ERROR",
 		Params:  []string{"Closing Link: " + c.host + " (" + reason + ")"},
 	})
 	c.closeAfterFlush()
+}
+
+// setReason records why the client left, if not recorded yet.
+func (c *Client) setReason(reason string) {
+	c.reason.CompareAndSwap(nil, &reason)
+}
+
+// closeReason returns why the client left.
+func (c *Client) closeReason() string {
+	if r := c.reason.Load(); r != nil {
+		return *r
+	}
+	return "Connection closed"
 }
 
 // closeAfterFlush closes the client once the queued lines are written.
@@ -128,18 +145,7 @@ func (c *Client) closeAfterFlush() {
 		return
 	}
 
-	select {
-
-	// client is closed: do nothing
-	case <-c.done:
-
-	// queue the flush marker
-	case c.out <- flushMarker:
-
-	// send queue is full: close the client immediately
-	default:
-		c.Close()
-	}
+	c.out.pushFlush()
 }
 
 // serve runs the client until it disconnects, calling handle per message.
@@ -209,33 +215,67 @@ func (c *Client) readLoop(handle func(irc.Message)) {
 	}
 }
 
-// writeLoop writes queued lines until the client is closed or a write fails.
+// writeLoop writes queued items until the client is closed or a write fails.
 func (c *Client) writeLoop() {
 	for {
-		select {
+		it, ok := c.out.pop(c.done)
 
 		// client is closed: stop writing
-		case <-c.done:
+		if !ok {
+			return
+		}
+
+		switch {
+
+		// flush done: close the client
+		case it.flush:
+			c.Close()
 			return
 
-		// write a line to the connection
-		case line := <-c.out:
+		// write the batch one message at a time
+		case it.batch != nil:
 
-			// flush done: close the client
-			if line == flushMarker {
-				c.Close()
-				return
+			// iterate over the batch
+			for msg := range it.batch {
+
+				// validate the message before sending it
+				if err := msg.Validate(); err != nil {
+					log.Printf("dropping invalid message to %s: %v",
+						c.remote, err)
+					continue
+				}
+
+				// write the message or close the client on failure
+				if !c.write(msg.String() + "\r\n") {
+					return
+				}
 			}
 
-			// write a line to the connection
-			_ = c.conn.SetWriteDeadline(time.Now().Add(c.writeTimeout))
-			if _, err := io.WriteString(c.conn, line); err != nil {
-				if !isClosedErr(err) {
-					log.Printf("write error (%s): %v", c.remote, err)
-				}
-				c.Close()
+		// write a single line
+		default:
+			if !c.write(it.line) {
 				return
 			}
 		}
 	}
+}
+
+// write writes a line. On failure it closes the client and returns false.
+func (c *Client) write(line string) bool {
+	// set the write deadline
+	_ = c.conn.SetWriteDeadline(time.Now().Add(c.writeTimeout))
+
+	// write the line
+	if _, err := io.WriteString(c.conn, line); err != nil {
+
+		// connection closed or write error: close the client
+		if !isClosedErr(err) {
+			log.Printf("write error (%s): %v", c.remote, err)
+		}
+		c.setReason("Write error")
+		c.Close()
+		return false
+	}
+
+	return true
 }

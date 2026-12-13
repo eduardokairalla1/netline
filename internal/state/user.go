@@ -19,13 +19,19 @@ type User struct {
 	mu   sync.RWMutex
 	nick string
 
+	channels map[*Channel]struct{}
+
 	Username string
 	Realname string
 }
 
 // NewUser returns a user with no nickname yet.
 func NewUser(conn Conn, host string) *User {
-	return &User{conn: conn, host: host}
+	return &User{
+		conn:     conn,
+		host:     host,
+		channels: make(map[*Channel]struct{}),
+	}
 }
 
 // Nick returns the nickname, or "" before NICK.

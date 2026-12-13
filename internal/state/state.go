@@ -1,4 +1,4 @@
-// Package state holds the shared server state: users and their nicknames.
+// Package state holds the shared server state: users, nicks and channels.
 package state
 
 import (
@@ -6,22 +6,33 @@ import (
 )
 
 // State is the shared server state.
+//
+// Lock order: State.mu, then Channel.mu, then User.mu.
 type State struct {
-	mu    sync.Mutex
-	nicks map[string]*User // folded nick -> user
+	mu       sync.Mutex
+	nicks    map[string]*User    // folded nick -> user
+	channels map[string]*Channel // folded name -> channel
 }
 
 // New returns an empty state.
 func New() *State {
 	return &State{
-		nicks: make(map[string]*User),
+		nicks:    make(map[string]*User),
+		channels: make(map[string]*Channel),
 	}
 }
 
-// RemoveUser releases u's nickname.
-func (s *State) RemoveUser(u *User) {
+// RemoveUser releases u's nickname and channels. It returns the users who
+// shared a channel with u.
+func (s *State) RemoveUser(u *User) []*User {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	peers := s.peers(u)
+	for ch := range u.channels {
+		s.leave(u, ch)
+	}
 	s.releaseNick(u)
+
+	return peers
 }

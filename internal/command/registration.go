@@ -34,13 +34,15 @@ func (s *session) handleNick(msg irc.Message) {
 		return
 	}
 
-	// registered: confirm the change
+	// registered: tell the user and its peers
 	if s.registered {
-		s.user.Send(irc.Message{
+		change := irc.Message{
 			Prefix:  oldPrefix,
 			Command: "NICK",
 			Params:  []string{nick},
-		})
+		}
+		s.user.Send(change)
+		s.sendTo(s.h.state.Peers(s.user), change)
 		return
 	}
 
@@ -132,8 +134,10 @@ func (s *session) welcome() {
 
 	s.reply(irc.RplISupport,
 		"CASEMAPPING=ascii",
+		"CHANNELLEN="+strconv.Itoa(irc.MaxChannelLength),
 		"CHANTYPES=#",
 		"NICKLEN="+strconv.Itoa(irc.MaxNickLength),
+		"TOPICLEN="+strconv.Itoa(irc.MaxTopicLength),
 		"USERLEN="+strconv.Itoa(irc.MaxUserLength),
 		"are supported by this server")
 

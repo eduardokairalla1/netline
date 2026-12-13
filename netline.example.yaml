@@ -27,5 +27,5 @@ timeouts:
 # Limits configurations.
 limits:
 
-  # Queue size for sending messages to clients.
-  send_queue: 64
+  # Bytes waiting to be sent to a client before it is dropped (SendQ).
+  send_queue: 102400

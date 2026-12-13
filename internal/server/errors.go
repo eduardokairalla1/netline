@@ -8,7 +8,8 @@ import (
 
 // define common errors for the server
 var (
-	errLineTooLong = errors.New("line too long")
+	errLineTooLong   = errors.New("line too long")
+	errSendQueueFull = errors.New("send queue full")
 )
 
 // isClosedErr returns true if err indicates that the connection is closed.
