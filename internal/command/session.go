@@ -1,6 +1,9 @@
 package command
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/eduardokairalla1/netline/internal/irc"
 	"github.com/eduardokairalla1/netline/internal/server"
 	"github.com/eduardokairalla1/netline/internal/state"
@@ -71,6 +74,25 @@ func (s *session) sendTo(users []*state.User, msg irc.Message) {
 	for _, u := range users {
 		u.Send(msg)
 	}
+}
+
+// splitReply returns numeric replies with params followed by items, split
+// over as many lines as needed to fit the message length.
+func (s *session) splitReply(
+	code string, params, items []string,
+) []irc.Message {
+	head := ":" + s.h.cfg.Server.Name + " " + code + " " + s.nickOrStar() +
+		" " + strings.Join(params, " ") + " :"
+	room := irc.MaxMessageLength - len("\r\n") - len(head)
+
+	var msgs []irc.Message
+	for _, line := range chunk(items, room) {
+		msgs = append(
+			msgs,
+			s.numeric(code, append(slices.Clone(params), line)...),
+		)
+	}
+	return msgs
 }
 
 // nickOrStar returns the nickname, or "*" before NICK.
