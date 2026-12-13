@@ -70,4 +70,11 @@ var commands = map[string]command{
 		handle:             (*session).handleQuit,
 		beforeRegistration: true,
 	},
+	"JOIN": {
+		handle:    (*session).handleJoin,
+		minParams: 1,
+	},
+	"NAMES": {
+		handle: (*session).handleNames,
+	},
 }

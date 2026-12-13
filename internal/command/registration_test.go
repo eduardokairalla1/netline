@@ -18,8 +18,9 @@ func TestRegistration(t *testing.T) {
 	c.ExpectPrefix(":netline 002 edu :Your host is netline")
 	c.ExpectPrefix(":netline 003 edu :This server was created ")
 	c.Expect(":netline 004 edu netline " + version.String() + " i nt\r\n")
-	c.Expect(":netline 005 edu CASEMAPPING=ascii CHANTYPES=# NICKLEN=30 " +
-		"USERLEN=10 :are supported by this server\r\n")
+	c.Expect(":netline 005 edu CASEMAPPING=ascii CHANNELLEN=50 " +
+		"CHANTYPES=# NICKLEN=30 USERLEN=10 " +
+		":are supported by this server\r\n")
 	c.Expect(":netline 422 edu :MOTD File is missing\r\n")
 }
 

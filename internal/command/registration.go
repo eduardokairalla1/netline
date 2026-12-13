@@ -132,6 +132,7 @@ func (s *session) welcome() {
 
 	s.reply(irc.RplISupport,
 		"CASEMAPPING=ascii",
+		"CHANNELLEN="+strconv.Itoa(irc.MaxChannelLength),
 		"CHANTYPES=#",
 		"NICKLEN="+strconv.Itoa(irc.MaxNickLength),
 		"USERLEN="+strconv.Itoa(irc.MaxUserLength),

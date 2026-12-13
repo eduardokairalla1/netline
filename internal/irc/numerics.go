@@ -8,6 +8,11 @@ const (
 	RplMyInfo   = "004"
 	RplISupport = "005"
 
+	RplNamReply   = "353"
+	RplEndOfNames = "366"
+
+	ErrNoSuchChannel = "403"
+
 	ErrNoOrigin          = "409"
 	ErrInvalidCapCmd     = "410"
 	ErrUnknownCommand    = "421"
