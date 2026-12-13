@@ -37,9 +37,10 @@ func (s *session) Handle(msg irc.Message) {
 	}
 }
 
-// Closed releases the user's state.
-func (s *session) Closed(string) {
-	s.h.state.RemoveUser(s.user)
+// Closed releases the user's state and tells its peers it quit.
+func (s *session) Closed(reason string) {
+	quit := s.from("QUIT", reason)
+	s.sendTo(s.h.state.RemoveUser(s.user), quit)
 }
 
 // reply sends a numeric reply.
