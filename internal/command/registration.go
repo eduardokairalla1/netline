@@ -142,6 +142,5 @@ func (s *session) welcome() {
 		"USERLEN="+strconv.Itoa(irc.MaxUserLength),
 		"are supported by this server")
 
-	// MOTD is not implemented yet
-	s.reply(irc.ErrNoMotd, "MOTD File is missing")
+	s.sendMotd()
 }

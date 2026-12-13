@@ -13,6 +13,9 @@ const (
 	RplTopicWhoTime = "333"
 	RplNamReply     = "353"
 	RplEndOfNames   = "366"
+	RplMotd         = "372"
+	RplMotdStart    = "375"
+	RplEndOfMotd    = "376"
 
 	ErrNoSuchNick       = "401"
 	ErrNoSuchChannel    = "403"
