@@ -175,3 +175,51 @@ func TestNamesLargerThanSendQueue(t *testing.T) {
 	c.Send("PING x\r\n")
 	c.Expect(":netline PONG netline x\r\n")
 }
+
+func TestTopic(t *testing.T) {
+	addr, _ := startServer(t, config.Default())
+	alice := connect(t, addr, "alice")
+	bob := connect(t, addr, "bob")
+	join(alice, "alice", "#go")
+
+	alice.Send("TOPIC #go\r\n")
+	alice.Expect(":netline 331 alice #go :No topic is set\r\n")
+
+	alice.Send("TOPIC #go :Gophers only\r\n")
+	alice.Expect(":alice!alice@127.0.0.1 TOPIC #go :Gophers only\r\n")
+
+	// non-members can read the topic but not set it
+	bob.Send("TOPIC #go\r\n")
+	bob.Expect(":netline 332 bob #go :Gophers only\r\n")
+	bob.ExpectPrefix(":netline 333 bob #go alice ")
+
+	bob.Send("TOPIC #go :mine\r\n")
+	bob.Expect(":netline 442 bob #go :You're not on that channel\r\n")
+
+	bob.Send("TOPIC #nope\r\n")
+	bob.Expect(":netline 403 bob #nope :No such channel\r\n")
+
+	// joining shows the topic
+	bob.Send("JOIN #go\r\n")
+	bob.ExpectPrefix(":bob!bob@127.0.0.1 JOIN #go")
+	bob.Expect(":netline 332 bob #go :Gophers only\r\n")
+	bob.ExpectPrefix(":netline 333 bob #go alice ")
+	bob.ExpectPrefix(":netline 353 ")
+	bob.ExpectPrefix(":netline 366 ")
+	alice.ExpectPrefix(":bob!bob@127.0.0.1 JOIN #go")
+
+	// an empty topic clears it
+	alice.Send("TOPIC #go :\r\n")
+	alice.Expect(":alice!alice@127.0.0.1 TOPIC #go :\r\n")
+	bob.Expect(":alice!alice@127.0.0.1 TOPIC #go :\r\n")
+}
+
+func TestTopicTooLong(t *testing.T) {
+	addr, _ := startServer(t, config.Default())
+	c := connect(t, addr, "alice")
+	join(c, "alice", "#go")
+
+	c.Send("TOPIC #go :" + strings.Repeat("a", 400) + "\r\n")
+	c.Expect(":alice!alice@127.0.0.1 TOPIC #go " +
+		strings.Repeat("a", 390) + "\r\n")
+}

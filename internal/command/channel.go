@@ -2,7 +2,9 @@ package command
 
 import (
 	"errors"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/eduardokairalla1/netline/internal/irc"
 	"github.com/eduardokairalla1/netline/internal/state"
@@ -23,6 +25,9 @@ func (s *session) handleJoin(msg irc.Message) {
 
 		// announce the join to everyone, the user included
 		s.sendTo(ch.Members(), s.from("JOIN", ch.Name()))
+		if ch.Topic().Text != "" {
+			s.sendTopic(ch)
+		}
 		s.sendNames(ch)
 	}
 }
@@ -63,6 +68,43 @@ func (s *session) handleNames(msg irc.Message) {
 		}
 		s.reply(irc.RplEndOfNames, name, "End of /NAMES list")
 	}
+}
+
+// handleTopic handles TOPIC <channel> [:<topic>].
+func (s *session) handleTopic(msg irc.Message) {
+	name := msg.Params[0]
+	ch := s.h.state.Channel(name)
+	if ch == nil {
+		s.reply(irc.ErrNoSuchChannel, name, "No such channel")
+		return
+	}
+
+	// no topic given: show the current one
+	if len(msg.Params) == 1 {
+		s.sendTopic(ch)
+		return
+	}
+
+	text := truncate(msg.Params[1], irc.MaxTopicLength)
+	if err := ch.SetTopic(s.user, text); err != nil {
+		s.reply(irc.ErrNotOnChannel, ch.Name(), "You're not on that channel")
+		return
+	}
+
+	s.sendTo(ch.Members(), s.from("TOPIC", ch.Name(), text))
+}
+
+// sendTopic sends the topic (332, 333) or RPL_NOTOPIC (331).
+func (s *session) sendTopic(ch *state.Channel) {
+	topic := ch.Topic()
+	if topic.Text == "" {
+		s.reply(irc.RplNoTopic, ch.Name(), "No topic is set")
+		return
+	}
+
+	s.reply(irc.RplTopic, ch.Name(), topic.Text)
+	s.reply(irc.RplTopicWhoTime, ch.Name(), topic.SetBy,
+		strconv.FormatInt(topic.SetAt.Unix(), 10))
 }
 
 // sendNames sends the member list (353), split to fit, and 366.
@@ -109,4 +151,15 @@ func chunk(words []string, size int) []string {
 		lines = append(lines, line)
 	}
 	return lines
+}
+
+// truncate cuts text to at most size bytes, without splitting a character.
+func truncate(text string, size int) string {
+	if len(text) <= size {
+		return text
+	}
+	for size > 0 && !utf8.RuneStart(text[size]) {
+		size--
+	}
+	return text[:size]
 }

@@ -2,8 +2,13 @@ package irc
 
 import "strings"
 
-// MaxChannelLength is the maximum length of a channel name in bytes.
-const MaxChannelLength = 50
+const (
+	// MaxChannelLength is the maximum length of a channel name in bytes.
+	MaxChannelLength = 50
+
+	// MaxTopicLength is the maximum length of a topic in bytes.
+	MaxTopicLength = 390
+)
 
 // IsValidChannel reports whether name is a valid channel name.
 func IsValidChannel(name string) bool {

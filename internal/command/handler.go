@@ -81,4 +81,8 @@ var commands = map[string]command{
 	"NAMES": {
 		handle: (*session).handleNames,
 	},
+	"TOPIC": {
+		handle:    (*session).handleTopic,
+		minParams: 1,
+	},
 }

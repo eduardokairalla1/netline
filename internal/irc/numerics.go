@@ -8,8 +8,11 @@ const (
 	RplMyInfo   = "004"
 	RplISupport = "005"
 
-	RplNamReply   = "353"
-	RplEndOfNames = "366"
+	RplNoTopic      = "331"
+	RplTopic        = "332"
+	RplTopicWhoTime = "333"
+	RplNamReply     = "353"
+	RplEndOfNames   = "366"
 
 	ErrNoSuchChannel = "403"
 

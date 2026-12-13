@@ -135,6 +135,7 @@ func (s *session) welcome() {
 		"CHANNELLEN="+strconv.Itoa(irc.MaxChannelLength),
 		"CHANTYPES=#",
 		"NICKLEN="+strconv.Itoa(irc.MaxNickLength),
+		"TOPICLEN="+strconv.Itoa(irc.MaxTopicLength),
 		"USERLEN="+strconv.Itoa(irc.MaxUserLength),
 		"are supported by this server")
 
